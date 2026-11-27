@@ -1,7 +1,7 @@
 {
-  "name": "MS Designs & Printing BMS",
+  "name": "M.S Designs & Printing BMS",
   "short_name": "MS BMS",
-  "description": "Business Management System for MS Designs & Printing",
+  "description": "Business Management System for M.S Designs & Printing",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
