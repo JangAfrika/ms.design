@@ -4,7 +4,7 @@
   const cfg = window.APP_CONFIG || {};
 
   MS.theme.floatingButton();
-  document.querySelectorAll('[data-app-name]').forEach((el) => { el.textContent = cfg.APP_NAME || 'MS Designs & Printing'; });
+  document.querySelectorAll('[data-app-name]').forEach((el) => { el.textContent = cfg.APP_NAME || 'M.S Designs & Printing'; });
   document.querySelectorAll('[data-app-sub]').forEach((el) => { el.textContent = cfg.APP_SUB || 'Business Management System'; });
   document.querySelectorAll('[data-app-logo]').forEach((el) => { if (cfg.APP_LOGO) el.src = cfg.APP_LOGO; else el.remove(); });
   document.querySelectorAll('[data-app-mark]').forEach((el) => { if (cfg.APP_LOGO) el.remove(); });

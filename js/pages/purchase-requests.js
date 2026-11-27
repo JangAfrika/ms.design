@@ -46,9 +46,10 @@
     const priceOf = (id) => { const i = ref.items.find((x) => x.item_id === id); return i && i.average_unit_cost ? i.average_unit_cost : ''; };
     const draw = (rows) => sc.lines($('pLines'), [
       { f: 'item_id', label: 'Stock item', type: 'select', cls: 's', options: (r) => MS.options(ref.items.map((i) => ({ value: i.item_id, label: i.item_name + ' (' + i.item_code + ')' })), r.item_id || '', '— not a stock item —'),
-        onPick: (tr, v) => { const p = tr.querySelector('[data-f=estimated_unit_price]'); if (v && !p.value) p.value = priceOf(v); tr.querySelector('[data-f=expense_account_id]').disabled = !!v; } },
-      { f: 'description', label: 'Description', type: 'text', cls: 'd', placeholder: 'What exactly (size, colour …)' },
-      { f: 'expense_account_id', label: 'Charged to', type: 'select', cls: 's', options: (r) => MS.options(ref.expense_accounts.map((a) => ({ value: a.account_id, label: a.account_code + ' ' + a.account_name })), r.expense_account_id || '', '—') },
+        onPick: (tr, v) => { const p = tr.querySelector('[data-f=estimated_unit_price]'); if (v && !p.value) p.value = priceOf(v); tr.querySelector('[data-f=expense_account_id]').disabled = !!v; tr.querySelector('[data-f=unit_text]').disabled = !!v; } },
+      { f: 'description', label: 'Item (type it, or pick above)', type: 'text', cls: 'd', placeholder: 'Type any item: name, size, colour …' },
+      { f: 'unit_text', label: 'Unit', type: 'text', cls: 'q', placeholder: 'pcs, box …' },
+      { f: 'expense_account_id', label: 'Charged to (optional)', type: 'select', cls: 's', options: (r) => MS.options(ref.expense_accounts.map((a) => ({ value: a.account_id, label: a.account_code + ' ' + a.account_name })), r.expense_account_id || '', 'Other expenses')},
       { f: 'quantity', label: 'Quantity', type: 'number', cls: 'q', num: true },
       { f: 'estimated_unit_price', label: 'Price each (estimate)', type: 'number', cls: 'p', num: true }
     ], rows, (all, box) => { box.innerHTML = '<b>Estimate: ' + esc(MS.money(all.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.estimated_unit_price) || 0), 0))) + '</b>'; });
@@ -72,8 +73,8 @@
       for (let i = 0; i < items.length; i++) {
         const l = items[i];
         if (!(l.quantity > 0)) { $('prError').textContent = 'Line ' + (i + 1) + ': enter the quantity.'; return; }
-        if (!l.item_id && (!l.description || !l.expense_account_id)) { $('prError').textContent = 'Line ' + (i + 1) + ': choose the stock item, or describe it and choose the account it is charged to.'; return; }
-        if (l.item_id) delete l.expense_account_id;
+        if (!l.item_id && !l.description) { $('prError').textContent = 'Line ' + (i + 1) + ': pick a stock item or type the item.'; return; }
+        if (l.item_id) { delete l.expense_account_id; delete l.unit_text; }
       }
       MS.busy(btn, true, 'Saving…');
       try {
@@ -99,7 +100,7 @@
             ['Requested by', x.requested_by_name], ['Approved by', x.approved_by_name], ['Supplier chosen', x.selected_supplier_name], ['Supplier note', x.supplier_selection_note || ''],
             ['Rejected / cancelled because', x.status_reason || '']])}</div>
           <div class="dpanel wide"><div class="tablewrap"><table class="inv"><thead><tr><th>What</th><th>Charged to</th><th class="num">Quantity</th><th class="num">Price each</th><th class="num">Estimate</th></tr></thead><tbody>
-            ${(x.items || []).map((i) => `<tr><td>${esc(i.description)}${i.is_stock ? ` <span class="sub">${esc(i.item_code)} · ${esc(MS.num(i.available))} free in store</span>` : ''}</td><td>${i.is_stock ? 'Stock' : esc(i.account_label)}</td>
+            ${(x.items || []).map((i) => `<tr><td>${esc(i.description)}${i.is_stock ? ` <span class="sub">${esc(i.item_code)} · ${esc(MS.num(i.available))} free in store</span>` : ''}</td><td>${i.is_stock ? 'Stock' : esc(i.account_label || 'Other expenses')}</td>
               <td class="num">${esc(MS.num(i.quantity))}${sc.unit(i.unit)}</td><td class="num">${MS.money(i.estimated_unit_price)}</td><td class="num">${MS.money(i.line_total)}</td></tr>`).join('')}
             </tbody><tfoot><tr><td colspan="4">Total estimate</td><td class="num">${MS.money(x.estimated_total)}</td></tr></tfoot></table></div></div>
           ${(x.orders || []).length ? `<div class="dpanel wide"><h3>Purchase orders</h3><ul class="mini-list">${x.orders.map((o) => `<li><span>${MS.lnk('purchasing/purchase-orders.html?id=' + encodeURIComponent(o.purchase_order_id), o.po_number)} · ${esc(o.supplier_name)}</span><span class="n">${MS.money(o.total_amount)} ${MS.pill(o.status)}</span></li>`).join('')}</ul></div>` : ''}

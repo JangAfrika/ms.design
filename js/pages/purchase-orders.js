@@ -92,6 +92,18 @@
     </div>`;
   }
 
+  const lpoLabel = (st) => ({ UPLOADED: 'Waiting for CEO', APPROVED: 'Approved by CEO', REJECTED: 'Returned by CEO' }[st] || st);
+  function uploadLpo(po, refresh) {
+    return sc.ask({ title: 'Upload LPO for ' + po.po_number, info: 'The CEO approves it before any money is issued for this purchase.', noText: true, button: 'Send to CEO', wide: false,
+      extra: `<label>LPO number<input id="lpoNo" maxlength="60" value="${esc(po.lpo_number || '')}"></label><label>LPO amount (GMD)<input id="lpoAmt" type="number" min="0" step="0.01" value="${esc(po.lpo_amount || po.total_amount || '')}"></label><label>LPO file<input id="lpoFile" type="file" accept="image/*,.pdf"></label>`,
+      run: async () => {
+        const file = MS.$('lpoFile').files[0];
+        if (!MS.$('lpoNo').value.trim()) throw new Error('Enter the LPO number.');
+        if (!file) throw new Error('Choose the LPO file.');
+        await MS.call('PURCHASE_ORDER_LPO_UPLOAD', Object.assign({ purchase_order_id: po.purchase_order_id, lpo_number: MS.$('lpoNo').value.trim(), lpo_amount: Number(MS.$('lpoAmt').value) }, await MS.fileForUpload(file)));
+      } }).then((ok) => ok && refresh());
+  }
+
   /* ---------- one order ---------- */
   function view(id) {
     return sc.view(() => MS.call('PURCHASE_ORDER_GET', { purchase_order_id: id }), (po) => {
@@ -108,6 +120,8 @@
               <td class="num">${esc(MS.num(i.quantity_received || 0))}</td><td class="num">${esc(MS.num(i.pending))}</td><td class="num">${esc(MS.num(i.outstanding))}</td>
               ${money ? `<td class="num">${MS.money(i.unit_price)}</td><td class="num">${MS.money(i.line_total)}</td>` : ''}</tr>`).join('')}
           </tbody></table></div></div>
+          ${(money && (po.lpo_status || po.can_upload_lpo)) ? `<div class="dpanel"><h3>LPO (CEO approval before payment)</h3>${MS.kv([['Status', po.lpo_status ? MS.pill(po.lpo_status === 'UPLOADED' ? 'PENDING' : po.lpo_status, lpoLabel(po.lpo_status)) : 'No LPO uploaded yet', true], ['LPO number', po.lpo_number || ''], ['LPO amount', po.lpo_amount ? MS.money(po.lpo_amount) : ''],
+            ['Uploaded by', po.lpo_uploaded_by_name], ['Decided by', po.lpo_decided_by_name], ['CEO note', po.lpo_note || '']])}</div>` : ''}
           ${(po.receipts || []).length ? `<div class="dpanel"><h3>Goods received</h3><ul class="mini-list">${po.receipts.map((g) => `<li><span>${MS.lnk('purchasing/goods-received.html?id=' + encodeURIComponent(g.goods_receipt_id), g.grn_number)}</span><span class="n">${esc(MS.when(g.received_at))} ${MS.pill(g.status)}</span></li>`).join('')}</ul></div>` : ''}
           ${(po.bills || []).length ? `<div class="dpanel"><h3>Supplier bills</h3><ul class="mini-list">${po.bills.map((b) => `<li><span>${MS.lnk('purchasing/supplier-bills.html?id=' + encodeURIComponent(b.supplier_invoice_id), b.supplier_invoice_ref)}</span><span class="n">${MS.money(b.amount)} ${MS.pill(b.status)}</span></li>`).join('')}</ul></div>` : ''}
           ${sc.history(po.history)}
@@ -120,6 +134,12 @@
             run: (t) => MS.call('PURCHASE_ORDER_CANCEL', { purchase_order_id: po.purchase_order_id, reason: t }) }).then((ok) => ok && refresh())],
           po.can_close && ['vClose2', 'Close (rest not coming)', '', () => sc.ask({ title: 'Close ' + po.po_number, info: 'What has not arrived will not be received on this order any more.', label: 'Reason', required: true, button: 'Close order',
             run: (t) => MS.call('PURCHASE_ORDER_CLOSE', { purchase_order_id: po.purchase_order_id, reason: t }) }).then((ok) => ok && refresh())],
+          po.lpo_document_id && ['vLpoOpen', 'View LPO', '', async () => { try { const d = await MS.call('PURCHASE_ORDER_LPO_DOCUMENT_GET', { purchase_order_id: po.purchase_order_id }); const w = window.open(); if (w) w.location = 'data:' + d.mime_type + ';base64,' + d.base64; } catch (err) { MS.setMsg('listMsg', err.message, 'error'); } }],
+          po.can_upload_lpo && ['vLpoUp', po.lpo_status ? 'Upload LPO again' : 'Upload LPO', po.lpo_status ? '' : 'primary', () => uploadLpo(po, refresh)],
+          po.can_decide_lpo && ['vLpoOk', 'Approve LPO', 'primary', () => sc.ask({ title: 'Approve LPO ' + po.lpo_number, info: 'GMD ' + MS.money(po.lpo_amount) + '. Finance can then prepare the payment for ' + po.po_number + '.', label: 'Note (optional)', button: 'Approve LPO',
+            run: (t) => MS.call('PURCHASE_ORDER_LPO_DECIDE', { purchase_order_id: po.purchase_order_id, decision: 'APPROVED', note: t }) }).then((ok) => ok && refresh())],
+          po.can_decide_lpo && ['vLpoNo', 'Return LPO', 'danger', () => sc.ask({ title: 'Return LPO ' + po.lpo_number, info: 'It goes back to Finance with your reason. No money is issued.', label: 'Reason', required: true, danger: true, button: 'Return to Finance',
+            run: (t) => MS.call('PURCHASE_ORDER_LPO_DECIDE', { purchase_order_id: po.purchase_order_id, decision: 'REJECTED', note: t }) }).then((ok) => ok && refresh())],
           po.can_bill && ['vBill', 'Record supplier bill', '', () => { location.href = 'purchasing/supplier-bills.html?po=' + encodeURIComponent(po.purchase_order_id); }],
           po.can_receive && ['vReceive', 'Record goods received', 'primary', () => { location.href = 'purchasing/goods-received.html?po=' + encodeURIComponent(po.purchase_order_id); }]
         ]
@@ -127,7 +147,7 @@
     });
   }
 
-  MS.boot({ page: 'purchase-orders', any: ['PO_CREATE', 'PURCHASE_APPROVE', 'INVENTORY_RECEIVE', 'FINANCE_VIEW'], ref: true }).then(() => {
+  MS.boot({ page: 'purchase-orders', any: ['PO_CREATE', 'PURCHASE_APPROVE', 'INVENTORY_RECEIVE', 'FINANCE_VIEW', 'LPO_UPLOAD', 'LPO_APPROVE'], ref: true }).then(() => {
     $('statusFilter').innerHTML = MS.options(STATUSES.map((s) => ({ value: s, label: MS.statusLabel(s, 'purchase_orders') })), '', 'Any status');
     $('toOrderLink').hidden = !MS.can('PO_CREATE');
     $('tabBill').hidden = !MS.can('FINANCE_CREATE');

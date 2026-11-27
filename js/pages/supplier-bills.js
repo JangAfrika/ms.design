@@ -120,7 +120,7 @@
           <div class="dpanel">${MS.kv([['Supplier', b.supplier_name], ['Order', b.purchase_order_id ? MS.lnk('purchasing/purchase-orders.html?id=' + encodeURIComponent(b.purchase_order_id), b.po_number) : '', true],
             ['Bill date', MS.shortDate(b.invoice_date)], ['Due', MS.shortDate(b.due_date)], ['Total', MS.money(b.amount)], ['Of which tax', Number(b.tax_amount) ? MS.money(b.tax_amount) : ''],
             ['Paid', MS.money(b.amount_paid)], ['Still owed', MS.money(b.outstanding)], ['Payments being prepared', Number(b.pending_payments) ? MS.money(b.pending_payments) : ''],
-            ['Recorded by', b.recorded_by_name], ['Differences accepted by', b.match_approved_by_name], ['Why accepted', b.match_note || '']])}</div>
+            ['LPO', b.lpo_required ? lpoText(b) : '', true], ['Recorded by', b.recorded_by_name], ['Differences accepted by', b.match_approved_by_name], ['Why accepted', b.match_note || '']])}</div>
           ${matchHtml(b.match_details)}
           ${(b.payments || []).length ? `<div class="dpanel wide"><h3>Payments</h3><ul class="mini-list">${b.payments.map((x) => `<li><span><a class="lnk" href="#" data-open-pay="${esc(x.supplier_payment_id)}">${esc(MS.shortDate(x.payment_date))} · ${esc(x.money_account_name || MS.label(x.payment_method))}</a></span><span class="n">${MS.money(x.amount)} ${MS.pill(x.status, MS.statusLabel(x.status, 'supplier_payments'))}</span></li>`).join('')}</ul></div>` : ''}
           ${sc.history(b.history)}
@@ -162,7 +162,7 @@
       const html = `<h3>Payment to ${esc(x.supplier_name)} ${MS.pill(x.status, MS.statusLabel(x.status, 'supplier_payments'))}</h3>
         <div class="dgrid" style="margin-top:8px">
           <div class="dpanel">${MS.kv([['Bill', `<a class="lnk" href="#" id="pvBill">${esc(x.supplier_invoice_ref)}</a>`, true], ['Amount', MS.money(x.amount)], ['Date', MS.shortDate(x.payment_date)],
-            ['Method', MS.label(x.payment_method)], ['From', x.money_account_name], ['Reference', x.reference || ''], ['Prepared by', x.prepared_by_name], ['Approved by', x.approved_by_name]])}</div>
+            ['Method', MS.label(x.payment_method)], ['From', x.money_account_name], ['LPO', x.lpo_status ? lpoText(x) : '', true], ['Reference', x.reference || ''], ['Prepared by', x.prepared_by_name], ['Approved by', x.approved_by_name]])}</div>
           ${sc.history(x.history)}
           ${sc.journals(x.journal_entries)}
         </div>`;
@@ -185,6 +185,7 @@
     });
   }
 
+  const lpoText = (o) => MS.pill(o.lpo_status === 'APPROVED' ? 'APPROVED' : o.lpo_status === 'REJECTED' ? 'REJECTED' : 'PENDING', o.lpo_status === 'APPROVED' ? 'LPO ' + o.lpo_number + ' approved by CEO' : o.lpo_status === 'REJECTED' ? 'LPO returned by CEO' : o.lpo_status === 'UPLOADED' ? 'LPO waiting for CEO' : 'LPO not uploaded');
   MS.boot({ page: 'supplier-bills', any: ['FINANCE_VIEW', 'SUPPLIER_PAYMENT_PREPARE'], ref: true }).then(() => {
     $('newBtn').hidden = !MS.can('FINANCE_CREATE');
     $('tabMismatch').hidden = !MS.canAny(['FINANCE_APPROVE', 'FINANCE_CREATE']);

@@ -12,7 +12,7 @@
       const d = await MS.recall('MGMT_DASHBOARD_GET', { month: state.month });
       const f = d.figures, c = f.kpis ? f.kpis.counts : null;
       MS.setMsg('msg', '');
-      $('sheet').innerHTML = `<h1 style="margin:0">${esc((window.APP_CONFIG && window.APP_CONFIG.APP_NAME) || 'MS Designs & Printing')}: ${esc(d.label)}</h1>
+      $('sheet').innerHTML = `<h1 style="margin:0">${esc((window.APP_CONFIG && window.APP_CONFIG.APP_NAME) || 'M.S Designs & Printing')}: ${esc(d.label)}</h1>
         <p class="muted">Monthly management dashboard · prepared by ${esc(d.generated_by)} on ${esc(MS.when(d.generated_at))}</p>
         <div class="cards">
           <div class="card"><div class="k">Jobs done</div><div class="v">${esc(f.jobs.done)}</div><div class="s">${esc(f.jobs.done_on_time)} on time · ${esc(f.jobs.delayed)} delayed now</div></div>

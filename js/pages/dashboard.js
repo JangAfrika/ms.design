@@ -177,6 +177,7 @@
     if (a.kind === 'OPENING_STOCK') return 'stores/opening-stock.html?id=' + encodeURIComponent(a.id);
     if (a.kind === 'PURCHASE_REQUEST') return 'purchasing/purchase-requests.html?id=' + encodeURIComponent(a.id);
     if (a.kind === 'GOODS_RECEIPT') return 'purchasing/goods-received.html?id=' + encodeURIComponent(a.id);
+    if (a.kind === 'LPO_APPROVAL') return 'purchasing/purchase-orders.html?id=' + encodeURIComponent(a.id);
     if (a.kind === 'SUPPLIER_BILL') return 'purchasing/supplier-bills.html?id=' + encodeURIComponent(a.id);
     if (a.kind === 'SUPPLIER_PAYMENT') return 'purchasing/supplier-bills.html?payment=' + encodeURIComponent(a.id);
     if (a.kind === 'SIGNUP') return 'admin/users.html?tab=signups';

@@ -40,7 +40,7 @@
     c.appendChild(box); show('stateCard', true);
   }
 
-  function company(co) { RP.company(co, 'MS Designs & Printing'); }
+  function company(co) { RP.company(co, 'M.S Designs & Printing'); }
 
   var urls = [];
   function fileBytes(r) { var bin = atob(r.base64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return arr; }

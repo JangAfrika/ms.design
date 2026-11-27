@@ -40,7 +40,7 @@
     c.appendChild(box); show('stateCard', true);
   }
 
-  function company(co) { RP.company(co, 'MS Designs & Printing'); }
+  function company(co) { RP.company(co, 'M.S Designs & Printing'); }
 
   function fitDoc() {
     var f = $('docFrame'), box = $('docBox'), doc;

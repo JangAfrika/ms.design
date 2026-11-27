@@ -107,6 +107,8 @@
                 <span class="fhelp" id="qCustHelp">Not in the list? ${MS.can('CUSTOMER_CREATE') ? 'Press <b>New customer</b>; you stay on this page and it is chosen for you.' : 'Ask Finance to add the customer first.'}</span>
               </div>
               <label>Valid until <input name="valid_until" type="date"><span class="qhint">Leave empty for the usual 14 days</span></label>
+              <label>Advance paid (%) <input name="deposit_required_pct" id="qAdv" type="number" min="0" max="100" step="1" placeholder="0"><span class="qhint">Paid when the customer signs the LPO. Leave 0 for none, 100 for full payment</span></label>
+              <label>Balance due within (working days) <input name="balance_days" id="qDays" type="number" min="1" max="365" step="1" placeholder="5"><span class="qhint">After delivery and acceptance. Empty = the usual number of days</span></label>
               <label class="check vatbox"><input type="checkbox" name="charge_vat" id="qVat"${vatDefault() ? ' checked' : ''}> Charge VAT<span class="qhint">Untick for a customer who does not pay VAT</span></label>
               <label>Discount (${esc((window.APP_CONFIG && window.APP_CONFIG.CURRENCY) || 'GMD')}) <input name="discount_amount" id="qDiscount" type="number" min="0" step="0.01"><span class="qhint">A manager must approve any discount</span></label>
             </div>
@@ -153,7 +155,8 @@
       const f = $('newForm');
       const d = {
         customer_id: f.customer_id.value, valid_until: f.valid_until.value,
-        discount_amount: Number(f.discount_amount.value) || 0, items: editor.items(), charge_vat: $('qVat').checked
+        discount_amount: Number(f.discount_amount.value) || 0, items: editor.items(), charge_vat: $('qVat').checked,
+        deposit_required_pct: Number($('qAdv').value) || 0, balance_days: $('qDays').value
       };
       MS.clearFieldErrors(f);
       if (!d.customer_id) { MS.fieldErrors(f, { customer_id: 'Choose the customer, or add a new one.' }); return; }
@@ -184,7 +187,7 @@
     const sendable = ['DRAFT', 'REVISED', 'CHANGES_REQUESTED', 'SENT'].indexOf(st) >= 0;
     const label = q.revision_label || q.quotation_number;
     const sg = q.signature || {};
-    const lock = sg.needed ? ' disabled title="The CEO must sign this proforma first."' : '';
+    const lock = sg.needed ? ' disabled title="The CEO or the General Manager must sign this proforma first."' : '';
     $('dActions').innerHTML = [
       sg.can_sign && '<button type="button" class="primary" data-act="sign">Sign proforma invoice</button>',
       MS.sig.buttons(sg),
@@ -204,8 +207,8 @@
     ].filter(Boolean).join('');
 
     const notices = [];
-    if (sg.needed && can) notices.push('Waiting for the CEO signature. "Send to customer" unlocks once the CEO has signed this proforma. If you change the lines after it is signed, it must be signed again.');
-    if (sg.withdrawn && can) notices.push('The signature on this proforma was taken back. It cannot be sent again until the CEO signs it again, and the customer\'s link is paused meanwhile.');
+    if (sg.needed && can) notices.push('Waiting for the CEO or General Manager signature. "Send to customer" unlocks once one of them has signed this proforma. If you change the lines after it is signed, it must be signed again.');
+    if (sg.withdrawn && can) notices.push('The signature on this proforma was taken back. It cannot be sent again until the CEO or the General Manager signs it again, and the customer\'s link is paused meanwhile.');
     if (sg.needed && sg.can_sign) notices.push('This proforma invoice waits for your signature. Check it, then press "Sign proforma invoice".');
     const lastReply = (q.responses || []).slice(-1)[0];
     if (st === 'CHANGES_REQUESTED' && lastReply) notices.push('<b>' + esc(lastReply.respondent_name) + '</b> asked for changes on ' + esc(MS.when(lastReply.responded_at)) + ': <q>' + esc(lastReply.comment) + '</q> Edit the lines below, then send the new revision.');
@@ -223,8 +226,8 @@
       </div>
       <div class="dgrid">
         <div class="dpanel"><h3>Details</h3>${MS.kv([['Customer', custLink, true], ['Status', MS.pill(st, MS.statusLabel(st, 'quotations')), true],
-          ['CEO signature', sg.signed ? '<span class="pill ok">Signed by ' + esc(sg.signer_name) + ' on ' + esc(MS.shortDate(sg.signed_at)) + '</span>' : sg.needed ? '<span class="pill warn">Waiting for CEO signature</span>' : '<span class="sub">' + (sg.required ? 'not needed now' : 'not required') + '</span>', true],
-          ['Date', MS.shortDate(q.quotation_date)], ['Valid until', MS.shortDate(q.valid_until)],
+          ['Signature', sg.signed ? '<span class="pill ok">Signed by ' + esc(sg.signer_name) + ' on ' + esc(MS.shortDate(sg.signed_at)) + '</span>' : sg.needed ? '<span class="pill warn">Waiting for signature</span>' : '<span class="sub">' + (sg.required ? 'not needed now' : 'not required') + '</span>', true],
+          ['Date', MS.shortDate(q.quotation_date)], ['Valid until', MS.shortDate(q.valid_until)], ['Payment terms', q.payment_terms || ''],
           ['Stamp', sg.stamped ? '<span class="pill ok">Stamped ' + esc(MS.shortDate(sg.stamped_at)) + '</span>' : '<span class="sub">no stamp</span>', true],
           ['VAT', q.charge_vat ? 'Charged (' + esc(q.vat_rate) + '%)' : 'Not charged'],
           ['Approved on', q.customer_accepted_at ? MS.when(q.customer_accepted_at) + (q.accepted_via ? ' · ' + ({ LINK: 'on the customer link', PHONE: 'by phone', EMAIL: 'by email', IN_PERSON: 'in person' }[q.accepted_via] || '') : '') : ''],
@@ -255,6 +258,8 @@
     if (canEdit) {
       $('linesBox').innerHTML = `<div class="qhead" style="margin-bottom:12px">
           <label>Valid until <input id="eValid" type="date" value="${esc(String(q.valid_until || '').slice(0, 10))}"></label>
+          <label>Advance paid (%) <input id="eAdv" type="number" min="0" max="100" step="1" value="${esc(q.deposit_required_pct || 0)}"><span class="qhint">Changing it needs a new signature</span></label>
+          <label>Balance due within (working days) <input id="eDays" type="number" min="1" max="365" step="1" value="${esc(q.balance_days || 5)}"></label>
           <label>Discount (${esc((window.APP_CONFIG && window.APP_CONFIG.CURRENCY) || 'GMD')}) <input id="eDiscount" type="number" min="0" step="0.01" value="${esc(q.discount_amount || '')}"><span class="qhint">Changing it needs a new approval</span></label>
           <label class="check vatbox"><input type="checkbox" id="eVat"${q.charge_vat ? ' checked' : ''}> Charge VAT<span class="qhint">Changing it needs a new signature</span></label>
         </div><div id="eLines"></div><div id="eTotals"></div>
@@ -287,7 +292,7 @@
     MS.busy($('saveLines'), true, 'Saving…');
     try {
       const q = await MS.call('QUOTATION_UPDATE', { quotation_id: quote.quotation_id, items, discount_amount: Number($('eDiscount').value) || 0,
-        valid_until: $('eValid').value, charge_vat: $('eVat').checked });
+        valid_until: $('eValid').value, charge_vat: $('eVat').checked, deposit_required_pct: Number($('eAdv').value) || 0, balance_days: $('eDays').value });
       render(q);
       MS.setMsg('dStatus', 'Changes saved.', 'ok');
     } catch (err) { $('editError').textContent = err.message; MS.busy($('saveLines'), false); }
@@ -408,7 +413,7 @@
     if (!editor || !quote) return false;
     const now = JSON.stringify(editor.items().map((i) => [i.service_id || '', i.item_name || '', i.description, i.quantity, i.unit || '', i.delivery_text || '', i.unit_price]));
     const was = JSON.stringify((quote.items || []).map((i) => [i.service_id || '', i.item_name || '', i.description, Number(i.quantity), i.unit || '', i.delivery_text || '', Number(i.unit_price)]));
-    return now !== was || (Number($('eDiscount').value) || 0) !== (Number(quote.discount_amount) || 0) || ($('eVat') && $('eVat').checked !== !!quote.charge_vat);
+    return now !== was || (Number($('eDiscount').value) || 0) !== (Number(quote.discount_amount) || 0) || (Number($('eAdv').value) || 0) !== (Number(quote.deposit_required_pct) || 0) || Number($('eDays').value) !== Number(quote.balance_days || 5) || ($('eVat') && $('eVat').checked !== !!quote.charge_vat);
   }
 
   async function load() {
