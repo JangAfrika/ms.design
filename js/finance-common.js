@@ -43,7 +43,7 @@
     const label = /RECEIPT/i.test(title) ? 'Receipt No' : /CREDIT/i.test(title) ? 'Credit Note No' : /PROFORMA/i.test(title) ? 'Proforma No' : /STATEMENT/i.test(title) ? 'Customer No' : 'Invoice No';
     const dt = date ? MS.docDate(date) : '';
     return `<div class="fdoc-head">
-      <div class="fdoc-logo"><img src="${esc((window.APP_CONFIG && APP_CONFIG.APP_LOGO) || 'logo.png')}" alt=""><b>${esc(String(co.name || 'MS Designs & Printing').toUpperCase())}</b></div>
+      <div class="fdoc-logo"><img src="${esc((window.APP_CONFIG && APP_CONFIG.APP_LOGO) || 'logo.png')}" alt=""><b>${esc(String(co.name || 'M.S Designs & Printing').toUpperCase())}</b></div>
       <div class="fdoc-addr">${lines.join('<br>')}${co.phone ? '<br>Mob: ' + esc(co.phone) : ''}${em.length ? '<br>E-mail: ' + em.map(esc).join('<br>') : ''}</div>
     </div>
     <div class="fdoc-titlebar"><div class="t">${esc(title)}${extra || ''}</div>

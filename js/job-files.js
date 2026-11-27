@@ -63,7 +63,7 @@
       } else out.push(banner('info', `The customer provides the file. The Graphic Section checks it when the job reaches it.`));
     }
     if (pr.applies) {
-      if (pr.approved_by_gm && pr.gm_review) out.push(banner('ok', `<b>Approved by the General Manager</b> (${esc(pr.gm_review.by_name)}, ${esc(MS.when(pr.gm_review.at))}). It does not need the customer's approval.`));
+      if (pr.approved_by_gm && pr.gm_review) out.push(banner('ok', `<b>Approved by the CEO or General Manager</b> (${esc(pr.gm_review.by_name)}, ${esc(MS.when(pr.gm_review.at))}). It does not need the customer's approval.`));
       else if (pr.approved) out.push(banner('ok', `<b>The customer approved the design.</b> ${p.proofs.filter((x) => x.status === 'APPROVED').slice(0, 1).map((x) => esc(x.respondent_name) + ', ' + esc(MS.when(x.responded_at))).join('')}`));
       else if (pr.override) out.push(banner('', `<b>The General Manager allowed the Graphic Section to finish without the customer's approval</b> (${esc(pr.override.by_name)}, ${esc(MS.when(pr.override.at))}): ${esc(pr.override.reason)}`));
       else if (pr.graphic_now && p.design && p.design.show) {  }
@@ -105,9 +105,9 @@
   function proofRows(p) {
     if (!p.proofs.length) return '';
     const label = { SENT: 'Waiting for the customer', APPROVED: 'Approved', CHANGES_REQUESTED: 'Changes requested', SUPERSEDED: 'Replaced by a newer proof', EXPIRED: 'Link expired',
-      INTERNAL_REVIEW: 'Waiting for the General Manager', INTERNAL_APPROVED: 'Approved by the General Manager', INTERNAL_RETURNED: 'Sent back by the General Manager' };
+      INTERNAL_REVIEW: 'Waiting for the CEO or General Manager', INTERNAL_APPROVED: 'Approved by the CEO or General Manager', INTERNAL_RETURNED: 'Sent back by the CEO or General Manager' };
     return `<h4>Designs and proofs</h4><div class="tablewrap"><table class="inv jf-table"><thead><tr><th>Proof</th><th>Sent</th><th>Files</th><th>Answer</th></tr></thead><tbody>${p.proofs.map((x) =>
-      `<tr><td><b>#${x.proof_no}</b></td><td class="wrap">${esc(MS.when(x.sent_at))}<div class="sub">${esc(x.sent_by_name)} to ${x.internal ? 'the General Manager' : esc(x.sent_to)}${x.views ? ' · opened ' + x.views + ' time' + (x.views === 1 ? '' : 's') : ''}</div></td>
+      `<tr><td><b>#${x.proof_no}</b></td><td class="wrap">${esc(MS.when(x.sent_at))}<div class="sub">${esc(x.sent_by_name)} to ${x.internal ? 'the CEO and General Manager' : esc(x.sent_to)}${x.views ? ' · opened ' + x.views + ' time' + (x.views === 1 ? '' : 's') : ''}</div></td>
         <td class="wrap">${x.files.map((f) => esc(f.file_name) + ' v' + f.version_no).join('<br>')}</td>
         <td class="wrap">${MS.pill(x.status === 'SENT' || x.status === 'INTERNAL_REVIEW' ? 'PENDING' : x.status === 'APPROVED' || x.status === 'INTERNAL_APPROVED' ? 'APPROVED' : x.status === 'CHANGES_REQUESTED' || x.status === 'INTERNAL_RETURNED' ? 'RETURNED' : 'CLOSED', label[x.status] || x.status)}
           ${x.reviewed_at ? `<div class="sub">${esc(x.reviewed_by_name)} · ${esc(MS.when(x.reviewed_at))}</div>` : ''}${x.review_note ? `<div class="cm">${esc(x.review_note)}</div>` : ''}${x.internal && x.note ? `<div class="sub">${esc(x.note)}</div>` : ''}
@@ -127,15 +127,15 @@
       EXPIRED: banner('', `<b>The customer's link expired.</b> Send the design again.`),
       APPROVED: banner('ok', `<b>The customer approved the design</b>${last && last.respondent_name ? ' (' + esc(last.respondent_name) + ', ' + esc(MS.when(last.responded_at)) + ')' : ''}. ${c.complete ? 'You can now complete the Graphic Section.' : ''}`),
       OVERRIDDEN: banner('', `<b>The General Manager allowed this section to finish without the customer's approval.</b>`),
-      IN_REVIEW: banner('', `${MS.icon('clock')} <b>Waiting for the General Manager to check the design.</b> Design ${last ? last.proof_no : ''} was sent ${last ? esc(MS.when(last.sent_at)) : ''}.`),
-      RETURNED: banner('danger', `<b>The General Manager sent the design back.</b>${d.last_comment ? `<div class="cm">${esc(d.last_comment)}</div>` : ''} Upload the new version (the same file name makes version 2), then send it again.`),
-      APPROVED_BY_GM: banner('ok', `${MS.icon('check')} <b>Approved by the General Manager</b>${p.proof.gm_review ? ' (' + esc(p.proof.gm_review.by_name) + ', ' + esc(MS.when(p.proof.gm_review.at)) + ')' : ''}. It does not need the customer's approval. ${c.complete ? 'You can now complete the Graphic Section.' : ''}`)
+      IN_REVIEW: banner('', `${MS.icon('clock')} <b>Waiting for the CEO or General Manager to check the design.</b> Design ${last ? last.proof_no : ''} was sent ${last ? esc(MS.when(last.sent_at)) : ''}.`),
+      RETURNED: banner('danger', `<b>The design was sent back.</b>${d.last_comment ? `<div class="cm">${esc(d.last_comment)}</div>` : ''} Upload the new version (the same file name makes version 2), then send it again.`),
+      APPROVED_BY_GM: banner('ok', `${MS.icon('check')} <b>Approved by the CEO or General Manager</b>${p.proof.gm_review ? ' (' + esc(p.proof.gm_review.by_name) + ', ' + esc(MS.when(p.proof.gm_review.at)) + ')' : ''}. It does not need the customer's approval. ${c.complete ? 'You can now complete the Graphic Section.' : ''}`)
     }[d.state] || '';
     const files = latest.length ? `<ul class="dg-files">${latest.map((f) => `<li><b>${esc(f.file_name)}</b> <span class="sub">v${f.version_no} · ${size(f.size_bytes)}${f.approved_at ? ' · approved' : ''}</span>
       ${f.kind === 'image' || f.kind === 'pdf' ? `<button type="button" data-jf="open" data-id="${esc(f.job_file_id)}" data-kind="${f.kind}">Open</button>` : ''}<button type="button" data-jf="save" data-id="${esc(f.job_file_id)}">Download</button></li>`).join('')}</ul>` : '<p class="empty">No design uploaded yet.</p>';
     const upload = c.upload_design ? `<form class="dg-upload" data-dg="form" novalidate><label class="grow">Design file(s) <input type="file" class="dgFile" multiple aria-label="Choose the design files"></label>
         <button type="submit" class="primary dgGo">Upload design</button><div class="jf-prog dgProg" hidden><progress max="1" value="0"></progress><span></span></div></form>` : (c.upload_design_blocked ? `<p class="hint">${esc(c.upload_design_blocked)}</p>` : '');
-    const btns = [c.submit_design && `<button type="button" class="primary" data-jf="submit">${MS.icon('check')} Send to the General Manager to check</button>`,
+    const btns = [c.submit_design && `<button type="button" class="primary" data-jf="submit">${MS.icon('check')} Send to the CEO / General Manager to check</button>`,
       c.send_proof && '<button type="button" data-jf="proof">Send to customer for approval</button>',
       c.complete && '<button type="button" class="primary" data-jf="complete">Complete the Graphic Section</button>'].filter(Boolean).join('');
     return `<div class="dpanel wide design-card"><h3>Design for the customer</h3>${status}${files}${upload}
@@ -218,10 +218,10 @@
   jf.submitDesign = async (j) => {
     const p = await MS.call('JOB_FILE_LIST', { job_id: j.job_id });
     const files = p.files.filter((f) => (f.category === 'DESIGN' || f.category === 'PROOF') && f.is_latest);
-    return ask({ title: 'Send to the General Manager to check', wide: true,
-      info: `${j.job_number} · ${j.job_name}. The General Manager looks at the design. If it is approved it does not go to the customer, and the section can be completed. If not, it comes back to you with a comment.`,
+    return ask({ title: 'Send to the CEO and General Manager to check', wide: true,
+      info: `${j.job_number} · ${j.job_name}. The CEO or the General Manager looks at the design; the first decision counts. If it is approved it does not go to the customer, and the section can be completed. If not, it comes back to you with a comment.`,
       extra: `<fieldset class="jf-send"><legend>Files to check</legend>${files.map((f) => `<label class="chk"><input type="checkbox" class="dfile" value="${esc(f.job_file_id)}" checked> ${esc(f.file_name)} <span class="sub">v${f.version_no} · ${size(f.size_bytes)}</span></label>`).join('') || '<p class="empty">Upload the design first.</p>'}</fieldset>`,
-      label: 'Note for the General Manager (optional)', button: 'Send to the General Manager',
+      label: 'Note for the CEO / General Manager (optional)', button: 'Send for checking',
       run: (t) => {
         const ids = Array.from(document.querySelectorAll('.dfile:checked')).map((x) => x.value);
         if (!ids.length) throw new Error('Tick at least one file.');

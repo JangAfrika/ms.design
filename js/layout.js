@@ -151,7 +151,7 @@
     return `
       <a class="side-brand" href="dashboard.html" title="${esc(cfg.APP_NAME)}">
         ${cfg.APP_LOGO ? `<span class="side-logo"><img src="${esc(cfg.APP_LOGO)}" alt=""></span>` : '<span class="side-mark">MS</span>'}
-        <span class="side-name">${esc(cfg.APP_NAME || 'MS Designs & Printing')}</span>
+        <span class="side-name">${esc(cfg.APP_NAME || 'M.S Designs & Printing')}</span>
       </a>
       ${quick ? `<div class="side-actions">
         <button type="button" class="act-btn" id="actBtn" aria-haspopup="true" aria-expanded="false">Actions ${ic('chevron')}</button>

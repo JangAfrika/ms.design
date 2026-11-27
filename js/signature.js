@@ -94,7 +94,7 @@
   };
 
   sig.guardSend = (kind, s) => {
-    if (s && s.required && !s.signed) { MS.alert('This ' + kind + ' must be signed by the CEO before it is sent. Ask the CEO to sign it first.', 'Signature needed'); return true; }
+    if (s && s.required && !s.signed) { MS.alert('This ' + kind + ' must be signed by the CEO or the General Manager before it is sent. Ask one of them to sign it first.', 'Signature needed'); return true; }
     return false;
   };
 
