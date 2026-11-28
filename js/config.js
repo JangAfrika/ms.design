@@ -2,7 +2,7 @@
 window.APP_CONFIG = {
   // Your Apps Script Web App URL (Deploy > Manage deployments). It ends with /exec.
   // Editing the existing deployment (New version) keeps the same URL.
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxRxkKepj00ylFjXx6IX4Yp6KsGW7NiPqN-0qPr0s9rB6xnDtCvtZQVcQeDzf68-opI/exec',
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyPSp8LcSHbW6XdUEPAuMt7xQ1SWlSLml59AdJXu_Vuz1Z-YM0P3IUzC5RkorQYvU8K/exec',
 
   APP_NAME: 'MS Designs & Printing',
   APP_SUB: 'Business Management System',
