@@ -27,7 +27,8 @@
         <input id="loginUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       </label>
       <label>Password
-        <input id="loginPass" type="password" autocomplete="current-password" required>
+        <span class="pass-wrap"><input id="loginPass" type="password" autocomplete="current-password" required>
+        <button type="button" class="fp-icon" id="fpBtn" hidden aria-label="Sign in with your fingerprint" title="Sign in with your fingerprint"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3.5a8 8 0 0 1-1.6 4.8"/><path d="M8.2 14.5c0 2.3-.6 4.3-1.7 5.9"/><path d="M15.6 13.5c0 3-.7 5.4-2 7.2"/><path d="M5 11a7 7 0 0 1 14 0v1.5"/><path d="M3.4 8.5A9.6 9.6 0 0 1 12 3a9.6 9.6 0 0 1 8.6 5.5"/><path d="M12 8a3 3 0 0 0-3 3v2"/><path d="M15 11v1"/></svg></button></span>
       </label>
       <div class="auth-row">
         <label class="check"><input id="loginKeep" type="checkbox"> Keep me signed in on this computer</label>
@@ -38,11 +39,6 @@
         <button type="button" id="resendBtn">Email me a new VERIFY link</button>
       </div>
       <button type="submit" class="primary wideBtn" id="loginBtn">Log in</button>
-      <div class="fp-box" id="fpBox" hidden>
-        <div class="or-line"><span>Or use your fingerprint</span></div>
-        <button type="button" class="fp-btn" id="fpBtn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3.5a8 8 0 0 1-1.6 4.8"/><path d="M8.2 14.5c0 2.3-.6 4.3-1.7 5.9"/><path d="M15.6 13.5c0 3-.7 5.4-2 7.2"/><path d="M5 11a7 7 0 0 1 14 0v1.5"/><path d="M3.4 8.5A9.6 9.6 0 0 1 12 3a9.6 9.6 0 0 1 8.6 5.5"/><path d="M12 8a3 3 0 0 0-3 3v2"/><path d="M15 11v1"/></svg><span>Sign in with fingerprint</span></button>
-        <div class="err" id="fpError" role="alert"></div>
-      </div>
       <div class="auth-foot">New to MS? <button type="button" class="linkbtn strong" id="signupOpen">Create an account</button></div>
     </form>
 
