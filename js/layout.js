@@ -63,12 +63,12 @@
       { page: 'attendance-review', href: 'people/attendance-review.html', label: 'Monthly attendance', icon: 'filecheck', any: ['ATTENDANCE_REVIEW_SUBMIT', 'ATTENDANCE_REVIEW_HR', 'ATTENDANCE_REVIEW_CEO'] },
       { page: 'fingerprint', href: 'people/fingerprint.html', label: 'Fingerprint machine', icon: 'fingerprint', any: ['ATTENDANCE_DEVICE'] },
       { page: 'leave', href: 'people/leave.html', label: 'Leave', icon: 'calendar', any: ['LEAVE_APPROVE'] },
-      { page: 'overtime', href: 'people/overtime.html', label: 'Overtime', icon: 'clock', any: ['OVERTIME_REQUEST', 'OVERTIME_APPROVE', 'OVERTIME_RECORD'] },
+      { page: 'overtime', href: 'people/overtime.html', label: 'Overtime', icon: 'clock', any: ['OVERTIME_REQUEST', 'OVERTIME_APPROVE', 'OVERTIME_RECORD', 'OVERTIME_PAYROLL_RECORD', 'OVERTIME_PAY_PROCESS', 'OVERTIME_PAY_APPROVE'] },
       { page: 'training', href: 'people/training.html', label: 'Training', icon: 'check', any: ['TRAINING_MANAGE'] },
       { page: 'grievances', href: 'people/grievances.html', label: 'Staff concerns', icon: 'shield', any: ['GRIEVANCE_MANAGE'] },
       { page: 'employees', href: 'people/employees.html', label: 'Employees', icon: 'team', any: ['EMPLOYEE_VIEW'] },
       { page: 'employment-actions', href: 'people/employment-actions.html', label: 'Employment actions', icon: 'flag', any: ['EMPLOYMENT_ACTION_REQUEST', 'USER_DEACTIVATE'] },
-      { page: 'payroll', href: 'people/payroll.html', label: 'Payroll', icon: 'money', any: ['PAYROLL_PREPARE', 'PAYROLL_APPROVE', 'FINANCE_PAYROLL_VIEW'] }
+      { page: 'payroll', href: 'people/payroll.html', label: 'Payroll', icon: 'money', any: ['PAYROLL_PREPARE', 'PAYROLL_PAY', 'PAYROLL_SETUP', 'FINANCE_PAYROLL_VIEW'] }
     ] },
     { group: 'KPIs & performance', items: [
       { page: 'kpi-mine', href: 'management/my-kpis.html', label: 'My KPIs', icon: 'target', any: ['KPI_VIEW'] },

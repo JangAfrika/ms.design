@@ -50,7 +50,7 @@
 
   // Buttons shown beside "Sign": stamp (after signing) and take the signature back (the signer, for 7 days).
   sig.buttons = (s) => !s ? '' : [
-    s.can_stamp && '<button type="button" data-act="stamp" title="Put your stamp on the left of your signature">Stamp</button>',
+    s.can_stamp && '<button type="button" data-act="stamp" title="Put your stamp over your signature">Stamp</button>',
     s.can_unsign && '<button type="button" data-act="unsign" title="Remove your signature (within 7 days) and sign again">Take back signature</button>'
   ].filter(Boolean).join('');
 
@@ -90,7 +90,7 @@
   sig.stamp = (kind, id, info, onDone) => {
     if (info && !info.has_stamp) { MS.alert('You have not added your stamp yet. Open My account, My stamp, upload it, then come back.', 'Stamp needed'); return; }
     confirmDialog({ title: 'Stamp this document', action: 'DOC_STAMP', payload: { kind, id }, button: 'Stamp', busy: 'Stamping…',
-      text: 'Your stamp is put on the left of your signature. You can only stamp a document you have signed. Taking the signature back removes the stamp too.', done: 'Stamped', onDone });
+      text: 'Your stamp is put over your signature. You can only stamp a document you have signed. Taking the signature back removes the stamp too.', done: 'Stamped', onDone });
   };
 
   sig.guardSend = (kind, s) => {
@@ -203,7 +203,7 @@
       let img = '';
       if (st.active) { try { const r = await MS.call('STAMP_IMAGE_GET', {}); if (r.has_stamp) img = `<img class="sig-img" alt="Your stamp" style="max-height:120px" src="data:${esc(r.mime_type)};base64,${r.base64}">`; } catch (e) {  } }
       box.innerHTML = `<h3>My stamp</h3>
-        <p class="qhint" style="margin-top:0">The company stamp, placed on the left of your signature. You can only stamp a document after signing it yourself. A picture with a transparent background (PNG) looks best. Kept in a private Drive folder. Changing it needs your password.</p>
+        <p class="qhint" style="margin-top:0">The company stamp, placed over your signature. You can only stamp a document after signing it yourself. A picture with a transparent background (PNG) looks best. Kept in a private Drive folder. Changing it needs your password.</p>
         ${st.active ? `<div class="sig-cur">${img || '<span class="sub">The image file could not be read.</span>'}<div class="sub">set ${esc(MS.when(st.active.created_at))} · fingerprint ${esc(st.active.fingerprint)} · ${st.stamped_count} document${st.stamped_count === 1 ? '' : 's'} stamped</div></div>`
           : '<div class="notice-bar">You have no stamp yet. Add one below.</div>'}
         <label>Picture of the stamp (PNG or JPEG, up to ${esc(st.max_kb)} KB) <input id="stFile" type="file" accept="image/png,image/jpeg"></label>
