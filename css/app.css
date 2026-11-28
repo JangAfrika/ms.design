@@ -319,7 +319,7 @@ body.dark .quick a:hover, body.dark .quick a:focus-visible { border-color: #5b8c
 .trail:has(> .crumbs:not([hidden])) .here, .trail:has(> .crumbs:not([hidden])) .grp { display: none; }
 .trail:has(> .crumbs:not([hidden])) .sep { display: inline; }
 
-.fp-offer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card, #fff); font-size: 13.5px; }
+.fp-offer { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 13.5px; }
 .fp-offer-acts { display: flex; align-items: center; gap: 12px; }
 .fp-offer .linkbtn { cursor: pointer; color: var(--muted); }
 

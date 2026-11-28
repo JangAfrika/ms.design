@@ -29,7 +29,7 @@ body.dark .hr-cal .wait { background: #4a4020; }
 .hr-key i.off { background: #eef0f4; }
 .toolbar input[type=month], .toolbar input[type=date] { width: auto; margin: 0; }
 .ar-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.ar-step { flex: 1 1 160px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; background: var(--card, #fff); }
+.ar-step { flex: 1 1 160px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; background: var(--panel); }
 .ar-step svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--muted); }
 .ar-step b { display: block; font-size: 13px; }
 .ar-step .sub { font-size: 12px; color: var(--muted); }
