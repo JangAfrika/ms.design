@@ -38,7 +38,8 @@
       MS.can('USER_CREATE') && e.account_status === 'NO_ACCOUNT' && '<button type="button" class="primary" id="loginBtn">Create login</button>',
       e.user_id && MS.can('USER_VIEW') && `<a class="btn" href="admin/users.html?id=${encodeURIComponent(e.user_id)}">User account</a>`,
       MS.can('EMPLOYMENT_EDIT') && '<button type="button" id="editBtn">Edit details</button>',
-      MS.can('EMPLOYMENT_EDIT') && '<button type="button" id="jobBtn">Change position / pay</button>',
+      MS.can('EMPLOYMENT_EDIT') && '<button type="button" id="jobBtn">Change position</button>',
+      MS.can('EMPLOYEE_SALARY_SET') && '<button type="button" id="salaryBtn">Set salary</button>',
       MS.can('EMPLOYMENT_EDIT') && !self && '<button type="button" id="statusBtn">Employment status</button>',
       MS.can('EMPLOYMENT_ACTION_REQUEST') && !self && '<button type="button" id="noticeBtn">Employment notice…</button>',
       MS.can('EMPLOYEE_DELETE') && MS.can('USER_DELETE') && !self && !e.is_ceo && '<button type="button" class="danger" id="deleteBtn">' + MS.icon('trash') + ' Delete permanently</button>'
@@ -63,6 +64,7 @@
     if ($('loginBtn')) $('loginBtn').onclick = createLogin;
     if ($('editBtn')) $('editBtn').onclick = editDetails;
     if ($('jobBtn')) $('jobBtn').onclick = changeEmployment;
+    if ($('salaryBtn')) $('salaryBtn').onclick = setSalary;
     if ($('confirmBtn')) $('confirmBtn').onclick = confirmEmployment;
     if ($('statusBtn')) $('statusBtn').onclick = changeStatus;
     if ($('noticeBtn')) $('noticeBtn').onclick = sendNotice;
@@ -110,9 +112,6 @@
     $('jPosition').innerHTML = MS.options(ref.positions.slice().sort((a, b) => (a.position_title < b.position_title ? -1 : 1))
       .map((p) => ({ value: p.position_id, label: p.position_title })), cur.position_id);
     $('jManager').innerHTML = MS.employeeOptions(cur.reporting_manager_id || '');
-    const pay = MS.can('FINANCE_PAYROLL_VIEW');
-    $('jSalaryWrap').hidden = !pay;
-    if (pay) f.elements.basic_salary.value = cur.basic_salary === undefined ? '' : cur.basic_salary;
     f.elements.effective_date.value = MS.todayISO();
     formDialog('jobDialog', 'jobForm', 'jobError', 'jobSave', 'jobCancel', async (d) => {
       if (!d.change_reason) { $('jobError').textContent = 'Give the reason for the change.'; return false; }
@@ -120,9 +119,25 @@
       const p = { employee_id: emp.employee_id, change_reason: d.change_reason, effective_date: d.effective_date };
       if (d.position_id && d.position_id !== cur.position_id) p.position_id = d.position_id;
       if (d.reporting_manager_id !== (cur.reporting_manager_id || '')) p.reporting_manager_id = d.reporting_manager_id;
-      if (pay && d.basic_salary !== '' && String(d.basic_salary) !== String(cur.basic_salary)) p.basic_salary = d.basic_salary;
       await MS.call('EMPLOYMENT_UPDATE', p);
       MS.store.dropRef();
+      return true;
+    });
+  }
+
+  function setSalary() {
+    const f = $('salaryForm');
+    f.reset();
+    const cur = current(emp);
+    ['basic_salary', 'hourly_cost_rate', 'overtime_rate_multiplier'].forEach((k) => { f.elements[k].value = cur[k] === undefined ? '' : cur[k]; });
+    f.elements.effective_date.value = MS.todayISO();
+    formDialog('salaryDialog', 'salaryForm', 'salaryError', 'salarySave', 'salaryCancel', async (d) => {
+      if (d.basic_salary === '' || Number(d.basic_salary) < 0) { $('salaryError').textContent = 'Enter the basic salary (0 or more).'; return false; }
+      if (!d.change_reason) { $('salaryError').textContent = 'Give the reason (new starter, pay review…).'; return false; }
+      if (!d.password) { $('salaryError').textContent = 'Enter your password to confirm.'; return false; }
+      const p = { employee_id: emp.employee_id };
+      ['basic_salary', 'hourly_cost_rate', 'overtime_rate_multiplier', 'effective_date', 'change_reason', 'password'].forEach((k) => { if (d[k] !== '') p[k] = d[k]; });
+      await MS.call('EMPLOYEE_SALARY_SET', p);
       return true;
     });
   }

@@ -45,8 +45,6 @@
     $('eManager').innerHTML = MS.employeeOptions('');
     $('eType').innerHTML = MS.options(MS.enumOf('employment_history.employment_type'), 'PERMANENT');
     f.elements.start_date.value = MS.todayISO();
-    const pay = MS.can('FINANCE_PAYROLL_VIEW');
-    $('eSalaryWrap').hidden = !pay;
     $('empError').textContent = '';
     let logins = [];
     $('eLogin').innerHTML = MS.options([], '', '— none, new person —');
@@ -66,7 +64,6 @@
       ev.preventDefault();
       const d = MS.formData(f);
       d.user_id = $('eLogin').value;
-      if (!pay || d.basic_salary === '') delete d.basic_salary;
       Object.keys(d).forEach((k) => { if (d[k] === '') delete d[k]; });
       if (!d.first_name || !d.last_name) { $('empError').textContent = 'Enter the first and last name.'; return; }
       if (!d.position_id) { $('empError').textContent = 'Choose the position.'; return; }
