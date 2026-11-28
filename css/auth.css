@@ -55,10 +55,10 @@ body.dark .fp-btn.here { background: #2c4f9e; color: #fff; border-color: #2c4f9e
 
 .pass-wrap { position: relative; display: block; }
 .pass-wrap input { padding-right: 58px; min-height: 52px; }
-.fp-icon { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; box-shadow: 0 1px 4px rgba(18,48,107,.35); display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: #12306b; color: #fff; cursor: pointer; }
-.fp-icon svg { width: 32px; height: 32px; stroke-width: 1.6; }
-.fp-icon:hover { background: #0e2757; }
-.fp-icon.here { background: #1b6ad6; }
+.fp-icon { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: #12306b; cursor: pointer; }
+.fp-icon svg { width: 36px; height: 36px; }
+.fp-icon:hover { color: #1b6ad6; }
+.fp-icon.here { color: #1b6ad6; }
 .fp-icon.busy { opacity: .55; cursor: wait; }
-body.dark .fp-icon { background: #2c4f9e; color: #fff; }
-body.dark .fp-icon:hover { background: #3a62bd; }
+body.dark .fp-icon { color: #fff; }
+body.dark .fp-icon:hover { color: #8fb0ff; }
