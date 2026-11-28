@@ -57,15 +57,32 @@
     </form>
   </dialog>
 
+  <dialog id="salaryDialog">
+    <form class="dlg" id="salaryForm" novalidate>
+      <h3>Set salary</h3>
+      <div class="info">Closes the current pay record on the effective date and starts a new one. Only you can do this.</div>
+      <label class="req">Basic salary (monthly) <input name="basic_salary" type="number" min="0" step="0.01" required></label>
+      <label>Hourly cost rate <input name="hourly_cost_rate" type="number" min="0" step="0.01"></label>
+      <label>Overtime multiplier <input name="overtime_rate_multiplier" type="number" min="0" step="0.01"></label>
+      <label>Effective date <input name="effective_date" type="date"></label>
+      <label class="req">Reason <input name="change_reason" type="text" maxlength="200" placeholder="New starter, pay review…" required></label>
+      <label class="req">Your password <input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="salaryError"></div>
+      <div class="btns">
+        <button type="button" id="salaryCancel">Cancel</button>
+        <button type="submit" class="primary" id="salarySave">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="jobDialog">
     <form class="dlg" id="jobForm" novalidate>
-      <h3>Change position / pay</h3>
+      <h3>Change position</h3>
       <div class="info">The current employment record is closed on the effective date and a new one starts. History is kept.</div>
       <label>Position <select name="position_id" id="jPosition"></select></label>
       <label>Reports to <select name="reporting_manager_id" id="jManager"></select></label>
-      <label id="jSalaryWrap" hidden>Basic salary <input name="basic_salary" type="number" min="0" step="0.01"></label>
       <label>Effective date <input name="effective_date" type="date"></label>
-      <label class="req">Reason <input name="change_reason" type="text" maxlength="200" placeholder="Promotion, transfer, pay review…" required></label>
+      <label class="req">Reason <input name="change_reason" type="text" maxlength="200" placeholder="Promotion, transfer…" required></label>
       <div class="err" id="jobError"></div>
       <div class="btns">
         <button type="button" id="jobCancel">Cancel</button>
