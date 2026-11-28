@@ -101,7 +101,7 @@
 
   <dialog id="newDialog">
     <form class="dlg" id="newForm" novalidate>
-      <h3>Prepare a payroll</h3>
+      <h3>Create a payroll</h3>
       <div class="info">Works out a payslip for every active employee with a basic salary: pro-rata for starters and leavers, their pay components, verified overtime not yet paid, PAYE and social security. You can recalculate it as often as you like until you submit it.</div>
       <div class="two">
         <label class="req">Month <input name="period" id="nPeriod" type="month" required></label>
@@ -110,22 +110,22 @@
       <div class="err" id="newError"></div>
       <div class="btns">
         <button type="button" id="newCancel">Cancel</button>
-        <button type="submit" class="primary" id="newSave">Prepare</button>
+        <button type="submit" class="primary" id="newSave">Create</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="approveDialog">
     <form class="dlg" id="approveForm" novalidate>
-      <h3>Approve payroll</h3>
+      <h3>Issue payroll</h3>
       <div class="info" id="apInfo"></div>
       <div class="notice-bar danger" id="apNoPaye" hidden>PAYE bands not set — PAYE will be 0 on this payroll.</div>
-      <label class="check" id="apConfirmWrap" hidden><input type="checkbox" name="confirm_no_paye" id="apConfirm"> I understand PAYE is 0 on this payroll and approve it anyway</label>
+      <label class="check" id="apConfirmWrap" hidden><input type="checkbox" name="confirm_no_paye" id="apConfirm"> I understand PAYE is 0 on this payroll and issue it anyway</label>
       <label>Comment (optional) <input name="comment" type="text" maxlength="300"></label>
       <div class="err" id="approveError"></div>
       <div class="btns">
         <button type="button" id="approveCancel">Cancel</button>
-        <button type="submit" class="primary" id="approveSave">Approve and post</button>
+        <button type="submit" class="primary" id="approveSave">Issue and post</button>
       </div>
     </form>
   </dialog>

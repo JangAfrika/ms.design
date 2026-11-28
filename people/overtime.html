@@ -28,11 +28,13 @@
       <h1>Overtime</h1>
       <div class="grow"><button type="button" class="primary" id="reqBtn" hidden>Request overtime</button> <button type="button" id="recBtn" hidden>Record unplanned hours</button></div>
     </div>
-    <div class="notice-bar">Overtime is requested before the work and approved by someone other than the person who asked. Afterwards the hours are recorded, then checked by a different person. Hours worked without an approved request are flagged unauthorised and are not paid through payroll.</div>
+    <div class="notice-bar">The head of department requests overtime for a staff member, with the reason; the General Manager or CEO approves it. After the work the head of department records the hours and the General Manager or CEO approves them. Then the System Administrator records them in the payroll (or the staff member asks to be paid now). Hours worked without an approved request are flagged unauthorised and are not paid through payroll.</div>
     <div class="tabs" id="tabs">
       <button type="button" data-tab="requests" class="on">Requests <span id="tReqN"></span></button>
       <button type="button" data-tab="worked">Hours worked <span id="tWorkN"></span></button>
       <button type="button" data-tab="register">Monthly register</button>
+      <button type="button" data-tab="payreq" id="tabPayReq" hidden>Pay requests <span id="tPayN"></span></button>
+      <button type="button" data-tab="payroll" id="tabPayroll" hidden>Payroll <span id="tPrN"></span></button>
     </div>
     <div class="msg" id="msg" role="status"></div>
 
@@ -59,6 +61,19 @@
       <div class="pager" id="wPager"></div>
     </section>
 
+    <section id="payReqPane" hidden>
+      <div class="notice-bar">Staff ask for approved overtime to be paid now. Finance alerts the CEO, the CEO approves, then Finance pays it and the staff member gets an emailed receipt.</div>
+      <div class="tablewrap"><table class="inv"><thead><tr><th>Person</th><th>Overtime</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
+      <div class="pager" id="pPager"></div>
+    </section>
+
+    <section id="payrollPane" hidden>
+      <div class="notice-bar">Overtime approved by the General Manager or CEO. Record it here so it lands on the staff member's payslip when the CEO creates the payroll. <button type="button" class="primary" id="prAll">Record all in the payroll</button></div>
+      <div class="tablewrap"><table class="inv"><thead><tr><th>Person</th><th>Date</th><th>Hours</th><th class="num">Amount</th><th></th></tr></thead><tbody id="prBody"></tbody></table></div>
+      <h3 class="sub-h">Already recorded</h3>
+      <div class="tablewrap"><table class="inv"><thead><tr><th>Person</th><th>Date</th><th>Hours</th><th class="num">Amount</th><th>Recorded</th></tr></thead><tbody id="prDone"></tbody></table></div>
+    </section>
+
     <section id="regPane" hidden>
       <div class="toolbar" style="margin-top:0"><span id="gBar"></span><span class="muted" id="gNote"></span></div>
       <div class="cards" id="gCards"></div>
@@ -81,6 +96,7 @@
   <script src="js/store.js"></script>
   <script src="js/api.js"></script>
   <script src="js/ui-common.js"></script>
+  <script src="js/finance-common.js"></script>
   <script src="js/hr-common.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/pages/overtime.js"></script>
