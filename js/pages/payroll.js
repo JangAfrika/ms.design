@@ -5,7 +5,7 @@
   const id = MS.param('id');
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const monthName = (p) => { const m = /^(\d{4})-(\d{2})/.exec(String(p || '')); return m ? MONTHS[Number(m[2]) - 1] + ' ' + m[1] : String(p || ''); };
-  const STATUS = { DRAFT: 'Draft', SUBMITTED: 'Waiting for approval', APPROVED: 'Approved (not paid)', PAID: 'Paid', VOID: 'Void' };
+  const STATUS = { DRAFT: 'Draft', SUBMITTED: 'Waiting for approval', APPROVED: 'Issued (not paid)', PAID: 'Paid', VOID: 'Void' };
   const pill = (s) => MS.pill(s, STATUS[s] || MS.label(s));
   const EARN = ['ALLOWANCE', 'TRANSPORT', 'HOUSING', 'BONUS', 'OTHER'];
   const DEDUCT = ['ADVANCE', 'LOAN', 'OTHER'];
@@ -31,7 +31,7 @@
           <td><b>${MS.lnk(href, monthName(x.month))}</b></td><td>${esc(MS.shortDate(x.pay_date))}</td>
           <td class="num">${esc(x.employee_count)}</td><td class="num">${MS.money(x.total_gross)}</td><td class="num">${MS.money(x.total_net)}</td>
           <td class="num">${MS.money(x.total_cost)}</td><td>${pill(x.status)}</td><td>${esc(x.prepared_by_name)}</td></tr>`;
-      }).join('') : `<tr><td colspan="8" class="empty">No payroll yet.${MS.can('PAYROLL_PREPARE') ? ' Click "Prepare payroll" to work out the first month.' : ''}</td></tr>`;
+      }).join('') : `<tr><td colspan="8" class="empty">No payroll yet.${MS.can('PAYROLL_PREPARE') ? ' Click "Create payroll" to work out the first month.' : ''}</td></tr>`;
       const pages = Math.max(1, Math.ceil(r.total / r.page_size));
       $('pager').innerHTML = pages > 1 ? `<button type="button" id="pPrev"${state.page <= 1 ? ' disabled' : ''}>Previous</button><span>Page ${state.page} of ${pages}</span><button type="button" id="pNext"${state.page >= pages ? ' disabled' : ''}>Next</button>` : '';
       if (pages > 1) { $('pPrev').onclick = () => { state.page--; loadRuns(); }; $('pNext').onclick = () => { state.page++; loadRuns(); }; }
@@ -53,7 +53,7 @@
     $('compBody').innerHTML = '<tr><td colspan="8" class="empty">Loading…</td></tr>';
     try {
       const r = await MS.call('PAY_COMPONENT_LIST', { employee_id: $('compEmployee').value, include_inactive: $('compInactive').checked });
-      const can = MS.can('PAYROLL_PREPARE');
+      const can = MS.can('PAYROLL_SETUP');
       $('compBody').innerHTML = r.rows.length ? r.rows.map((c) => `<tr class="${can ? 'clk' : ''}${c.status !== 'ACTIVE' ? ' off' : ''}" data-comp="${esc(c.pay_component_id)}">
           <td>${esc(c.employee_name)}</td><td>${c.component_type === 'EARNING' ? 'Earning' : 'Deduction'}</td>
           <td class="wrap">${esc(c.description)}<span class="sub">${esc(CODE_LABEL[c.code] || MS.label(c.code))}</span></td>
@@ -112,7 +112,7 @@
   }
 
   function renderBands() {
-    const can = MS.can('PAYROLL_PREPARE');
+    const can = MS.can('PAYROLL_SETUP');
     $('rEmp').value = setup.rates.employee_pct;
     $('rEr').value = setup.rates.employer_pct;
     $('rEmp').disabled = $('rEr').disabled = !can;
@@ -196,20 +196,17 @@
     $('dTitle').innerHTML = 'Payroll ' + esc(monthName(r.month)) + ' ' + pill(st);
     $('dCrumbs').innerHTML = `<a href="people/payroll.html">Payroll</a> › ${esc(monthName(r.month))}`;
     const prep = MS.can('PAYROLL_PREPARE');
-    const appr = MS.can('PAYROLL_APPROVE');
+    const payer = MS.can('PAYROLL_PAY');
     $('dActions').innerHTML = [
       st === 'DRAFT' && prep && '<button type="button" data-act="recalc">Recalculate</button>',
-      st === 'DRAFT' && prep && '<button type="button" class="primary" data-act="submit">Submit for approval</button>',
-      st === 'SUBMITTED' && appr && r.can.approve && '<button type="button" class="primary" data-act="approve">Approve</button>',
-      st === 'SUBMITTED' && appr && r.can.approve && '<button type="button" data-act="return">Send back</button>',
-      st === 'APPROVED' && prep && '<button type="button" class="primary" data-act="pay">Pay salaries</button>',
-      st === 'PAID' && prep && `<button type="button" class="primary" data-act="email">${r.emailed ? 'Email new payslips' : 'Email payslips'}</button>`,
-      ['DRAFT', 'SUBMITTED', 'APPROVED'].includes(st) && (prep || appr) && '<button type="button" class="danger" data-act="void">Void</button>'
+      st === 'DRAFT' && prep && '<button type="button" class="primary" data-act="approve">Issue payroll</button>',
+      st === 'APPROVED' && payer && '<button type="button" class="primary" data-act="pay">Pay salaries</button>',
+      st === 'PAID' && payer && `<button type="button" class="primary" data-act="email">${r.emailed ? 'Email new payslips' : 'Email payslips'}</button>`,
+      ['DRAFT', 'APPROVED'].includes(st) && prep && '<button type="button" class="danger" data-act="void">Void</button>'
     ].filter(Boolean).join('');
     const notes = (r.warnings || []).map((w) => `<div class="notice-bar${w.code === 'NO_PAYE_BANDS' ? ' danger' : ''}">${esc(w.text)}</div>`);
-    if (st === 'DRAFT') notes.unshift('<div class="notice-bar">This is a draft: nothing is in the books yet. Check the payslips, change pay components or bands if needed, then Recalculate and Submit for approval.</div>');
-    if (st === 'SUBMITTED') notes.unshift(`<div class="notice-bar">Waiting for approval by the CEO, or the General Manager within the approval limit. ${r.can.approve ? '' : (r.prepared_by === MS.user.user_id ? 'You prepared it, so someone else approves it.' : '')}</div>`);
-    if (st === 'APPROVED') notes.unshift('<div class="notice-bar">Approved and posted to the books (salaries payable). Pay the salaries, then mark it paid here.</div>');
+    if (st === 'DRAFT') notes.unshift('<div class="notice-bar">This is a draft: nothing is in the books yet. Check the payslips, then Recalculate and Issue payroll. The CEO issues it; there is no approval step. Finance then pays the salaries.</div>');
+    if (st === 'APPROVED') notes.unshift('<div class="notice-bar">Issued by the CEO and posted to the books (salaries payable). Finance pays the salaries and marks it paid here. Staff are told and get their payslips when it is paid.</div>');
     if (st === 'PAID') notes.unshift(`<div class="notice-bar ok">Paid${r.paid_from ? ' from ' + esc(r.paid_from) : ''} on ${esc(MS.when(r.paid_at))}. ${r.emailed} of ${esc(r.employee_count)} payslips emailed. Staff see their payslips under "My payslips".</div>`);
     const cost = Number(r.total_cost);
     const depRows = r.departments || [];
@@ -238,7 +235,7 @@
         </tbody></table></div></div>
         <div class="dpanel pr-facts"><h3>Record</h3>${MS.kv([
           ['Month', monthName(r.month)], ['Pay date', MS.shortDate(r.pay_date)], ['Status', pill(st), true],
-          ['Prepared by', r.prepared_by_name], ['Approved by', r.approved_by_name ? r.approved_by_name + ' · ' + MS.when(r.approved_at) : ''],
+          ['Created by', r.prepared_by_name], ['Issued by', r.approved_by_name ? r.approved_by_name + ' · ' + MS.when(r.approved_at) : ''],
           ['Paid from', r.paid_from || ''], ['Paid', r.paid_at ? MS.when(r.paid_at) : '']])}
           ${(r.journal_entries || []).length ? `<h3 style="margin-top:12px">In the books</h3><div class="tablewrap"><table class="inv"><tbody>
             ${r.journal_entries.map((e) => `<tr><td>${MS.can('FINANCE_VIEW') ? MS.lnk('finance/accounts.html?journal=' + encodeURIComponent(e.journal_entry_id), e.entry_number) : esc(e.entry_number)}</td><td>${esc(MS.shortDate(e.entry_date))}</td><td class="wrap">${esc(e.description)}</td><td>${MS.pill(e.status)}</td></tr>`).join('')}
@@ -272,16 +269,16 @@
     const f = $('approveForm');
     f.reset();
     $('approveError').textContent = '';
-    $('apInfo').textContent = `Approve the ${monthName(run.month)} payroll: ${run.employee_count} employees, net pay ${MS.money(run.total_net)}, payroll cost ${MS.money(run.total_cost)}. It is posted to the books (salary expense and amounts owed for PAYE, social security and net pay) on ${MS.shortDate(run.pay_date)}.`;
+    $('apInfo').textContent = `Issue the ${monthName(run.month)} payroll: ${run.employee_count} employees, net pay ${MS.money(run.total_net)}, payroll cost ${MS.money(run.total_cost)}. It is posted to the books (salary expense and amounts owed for PAYE, social security and net pay) on ${MS.shortDate(run.pay_date)}.`;
     $('apNoPaye').hidden = $('apConfirmWrap').hidden = !run.no_paye_bands;
     const dlg = MS.openDialog('approveDialog');
     $('approveCancel').onclick = () => dlg.close();
     f.onsubmit = async (e) => {
       e.preventDefault();
       const d = MS.formData(f);
-      if (run.no_paye_bands && !d.confirm_no_paye) { $('approveError').textContent = 'Tick the box to confirm PAYE is 0, or send it back so Finance can enter the bands.'; return; }
-      MS.busy($('approveSave'), true, 'Approving…');
-      try { renderRun(await MS.call('PAYROLL_APPROVE', { payroll_run_id: run.payroll_run_id, confirm_no_paye: !!d.confirm_no_paye, comment: d.comment })); dlg.close(); MS.setMsg('dStatus', 'Approved and posted to the books.', 'ok'); }
+      if (run.no_paye_bands && !d.confirm_no_paye) { $('approveError').textContent = 'Tick the box to confirm PAYE is 0, or enter the bands and recalculate first.'; return; }
+      MS.busy($('approveSave'), true, 'Issuing…');
+      try { renderRun(await MS.call('PAYROLL_ISSUE', { payroll_run_id: run.payroll_run_id, confirm_no_paye: !!d.confirm_no_paye, comment: d.comment })); dlg.close(); MS.setMsg('dStatus', 'Issued and posted to the books. Finance can now pay the salaries.', 'ok'); }
       catch (err) { $('approveError').textContent = err.message; } finally { MS.busy($('approveSave'), false); }
     };
   }
@@ -300,7 +297,7 @@
       const d = MS.formData(f);
       if (!d.money) { $('payError').textContent = 'Choose the bank account or till.'; return; }
       MS.busy($('paySave'), true, 'Saving…');
-      try { renderRun(await MS.call('PAYROLL_PAY', Object.assign({ payroll_run_id: run.payroll_run_id, paid_date: d.paid_date }, fin.moneyPayload(d.money)))); dlg.close(); MS.setMsg('dStatus', 'Salaries paid. You can now email the payslips.', 'ok'); }
+      try { renderRun(await MS.call('PAYROLL_PAY', Object.assign({ payroll_run_id: run.payroll_run_id, paid_date: d.paid_date }, fin.moneyPayload(d.money)))); dlg.close(); MS.setMsg('dStatus', 'Salaries paid. Staff were notified and their payslips emailed.', 'ok'); }
       catch (err) { $('payError').textContent = err.message; } finally { MS.busy($('paySave'), false); }
     };
   }
@@ -315,17 +312,10 @@
       catch (err) { MS.busy(b, false); MS.alert(err.message); }
     };
     if (a === 'recalc') return call('PAYROLL_RECALCULATE', 'Recalculating…', {}, 'Recalculated with the latest salaries, components, overtime, bands and rates.');
-    if (a === 'submit') {
-      const okGo = await MS.confirm({ title: 'Submit for approval', message: `Submit the ${monthName(run.month)} payroll (net pay ${MS.money(run.total_net)}) for approval? It is recalculated first; after that it cannot be changed unless it is sent back.`, confirmText: 'Submit' });
-      if (okGo) return call('PAYROLL_SUBMIT', 'Submitting…', {}, 'Submitted. The approvers have been told.');
-      return;
-    }
     if (a === 'approve') return approve();
     if (a === 'pay') return pay();
-    if (a === 'return') return ask({ title: 'Send back to Finance', info: 'The payroll goes back to draft so Finance can correct and resubmit it.', button: 'Send back',
-      run: async (t) => { renderRun(await MS.call('PAYROLL_RETURN', { payroll_run_id: run.payroll_run_id, reason: t })); MS.setMsg('dStatus', 'Sent back to Finance.', 'ok'); } });
     if (a === 'void') return ask({ title: 'Void payroll', danger: true, button: 'Void payroll',
-      info: run.status === 'APPROVED' ? 'The journal posted on approval is reversed and the payslips are voided. The month can then be prepared again.' : 'The payslips are voided. The month can then be prepared again.',
+      info: run.status === 'APPROVED' ? 'The journal posted when it was issued is reversed and the payslips are voided. The month can then be prepared again.' : 'The payslips are voided. The month can then be prepared again.',
       run: async (t) => { renderRun(await MS.call('PAYROLL_VOID', { payroll_run_id: run.payroll_run_id, reason: t })); MS.setMsg('dStatus', 'Payroll voided.', 'ok'); } });
     if (a === 'email') {
       const okGo = await MS.confirm({ title: 'Email payslips', message: 'Email each employee their own payslip (a short summary and a link to "My payslips")? Payslips already emailed are not sent again.', confirmText: 'Email payslips' });
@@ -348,18 +338,18 @@
     catch (err) { MS.setMsg('dStatus', err.message, 'error'); $('runView').innerHTML = '<p><a class="lnk" href="people/payroll.html">Back to payroll</a></p>'; }
   }
 
-  MS.boot({ page: 'payroll', any: ['PAYROLL_PREPARE', 'PAYROLL_APPROVE', 'FINANCE_PAYROLL_VIEW'], ref: true }).then(async () => {
+  MS.boot({ page: 'payroll', any: ['PAYROLL_PREPARE', 'PAYROLL_PAY', 'PAYROLL_SETUP', 'FINANCE_PAYROLL_VIEW'], ref: true }).then(async () => {
     $('dActions').addEventListener('click', onAction);
     if (id) return loadRun();
     if (MS.can('PAYROLL_PREPARE')) {
-      $('dActions').innerHTML = '<button type="button" class="primary" id="newBtn">Prepare payroll</button>';
+      $('dActions').innerHTML = '<button type="button" class="primary" id="newBtn">Create payroll</button>';
       $('newBtn').onclick = openNew;
     }
     try { await loadSetup(); } catch (err) { MS.setMsg('dStatus', err.message, 'error'); return; }
     if (setup.can.detail) {
       $('tabComponents').hidden = false;
       $('compEmployee').innerHTML = MS.options((setup.employees || []).map((e) => ({ value: e.employee_id, label: e.name })), MS.param('employee'), 'All employees');
-      $('compAdd').hidden = !MS.can('PAYROLL_PREPARE');
+      $('compAdd').hidden = !MS.can('PAYROLL_SETUP');
     }
     $('compAdd').onclick = () => openComponent(null);
     $('compEmployee').onchange = loadComponents;

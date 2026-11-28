@@ -176,7 +176,7 @@
   async function loadMoney() {
     try {
       const m = await MS.call('CASH_BANK_LIST', { include_inactive: true });
-      const canSave = MS.can('FINANCE_APPROVE');
+      const canSave = MS.can('FINANCE_ACCOUNTS');
       $('cashBody').innerHTML = m.cash.length ? m.cash.map((c) => `<tr><td><b>${esc(c.account_name)}</b></td><td>${esc(c.gl_account_code + ' ' + c.gl_account_name)}</td><td>${esc(c.custodian_name)}</td>
           <td class="num">${MS.money(c.float_amount)}</td><td class="num">${c.gl_balance === undefined ? '' : MS.money(c.gl_balance)}</td><td>${MS.pill(c.status)}</td>
           <td>${canSave ? `<button type="button" class="linkbtn" data-cash="${esc(c.cash_account_id)}">Edit</button>` : ''}</td></tr>`).join('')
@@ -244,7 +244,7 @@
   MS.boot({ page: 'accounts', any: ['FINANCE_VIEW'], ref: true }).then(async () => {
     canEditChart = MS.canAny(['FINANCE_APPROVE', 'PERIOD_CLOSE']);
     $('accType').innerHTML = MS.options(TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] })), '', 'All types');
-    $('addCash').hidden = $('addBank').hidden = !MS.can('FINANCE_APPROVE');
+    $('addCash').hidden = $('addBank').hidden = !MS.can('FINANCE_ACCOUNTS');
     $('tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
     ['accSearch', 'accType', 'accInactive'].forEach((k) => $(k).addEventListener('input', drawChart));
     $('accAsOf').addEventListener('change', loadChart);

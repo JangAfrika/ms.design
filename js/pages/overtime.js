@@ -4,7 +4,8 @@
   const sc = MS.sc, dc = MS.dc, hr = MS.hr;
   const req = { page: 1, status: '', month: '', q: '' }, work = { page: 1, status: '', auth: '', month: '', q: '' };
   const state = { tab: 'requests', month: hr.monthNow() };
-  let ref = null, reqRows = [], recRows = [], jobs = null;
+  let ref = null, reqRows = [], recRows = [], jobs = null, payRows = [], prRows = [];
+  const pay = { page: 1 };
 
   const label = (c) => MS.label(c);
   MS.reload = () => load();
@@ -12,7 +13,9 @@
     $('reqPane').hidden = state.tab !== 'requests';
     $('workPane').hidden = state.tab !== 'worked';
     $('regPane').hidden = state.tab !== 'register';
-    return ({ requests: loadRequests, worked: loadWorked, register: loadRegister })[state.tab]();
+    $('payReqPane').hidden = state.tab !== 'payreq';
+    $('payrollPane').hidden = state.tab !== 'payroll';
+    return ({ requests: loadRequests, worked: loadWorked, register: loadRegister, payreq: loadPayReq, payroll: loadPayroll })[state.tab]();
   }
 
   async function loadRequests() {
@@ -41,17 +44,65 @@
       recRows = r.rows;
       $('tWorkN').textContent = r.to_verify ? '(' + r.to_verify + ')' : '';
       $('wHead').innerHTML = '<th>Person</th><th>Date</th><th>Worked</th><th>Authorised</th><th>Status</th>' + (r.show_pay ? '<th class="num">Cost</th>' : '') + '<th></th>';
-      MS.setMsg('msg', r.total + ' record' + (r.total === 1 ? '' : 's') + (r.to_verify ? ' · ' + r.to_verify + ' for you to verify' : ''));
+      MS.setMsg('msg', r.total + ' record' + (r.total === 1 ? '' : 's') + (r.to_verify ? ' · ' + r.to_verify + ' hours for you to approve' : ''));
       $('wBody').innerHTML = recRows.length ? recRows.map((o) => `<tr${o.status === 'CANCELLED' || o.status === 'DISPUTED' ? ' class="void"' : ''}>
         <td>${hr.person(o.employee_name, o.department_name)}</td>
         <td>${esc(MS.shortDate(o.work_date))}</td><td>${esc(o.actual_start)}-${esc(o.actual_end)}<div class="sub">${esc(hr.hours(o.hours_worked))}${o.job_number ? ' · ' + esc(o.job_number) : ''}</div></td>
         <td>${MS.pill(o.authorisation_status)}${o.reason_category ? `<div class="sub">${esc(label(o.reason_category))}</div>` : ''}</td>
         <td>${MS.pill(o.status)}${o.status === 'VERIFIED' ? `<div class="sub">${esc(label(o.payment_status))}${o.verified_by_name ? ' · ' + esc(o.verified_by_name) : ''}</div>` : `<div class="sub">recorded by ${esc(o.recorded_by_name)}</div>`}</td>
         ${r.show_pay ? `<td class="num">${MS.money(o.cost_amount)}</td>` : ''}
-        <td class="acts">${o.can_verify ? `<button type="button" class="primary" data-ver="${esc(o.overtime_record_id)}">Verify</button>` : ''}${o.can_dispute ? `<button type="button" class="danger" data-dis="${esc(o.overtime_record_id)}">Dispute</button>` : ''}${o.can_cancel ? `<button type="button" data-rcan="${esc(o.overtime_record_id)}">Cancel</button>` : ''}</td></tr>`).join('')
+        <td class="acts">${o.can_verify ? `<button type="button" class="primary" data-ver="${esc(o.overtime_record_id)}">Approve hours</button>` : ''}${o.can_dispute ? `<button type="button" class="danger" data-dis="${esc(o.overtime_record_id)}">Dispute</button>` : ''}${o.can_cancel ? `<button type="button" data-rcan="${esc(o.overtime_record_id)}">Cancel</button>` : ''}</td></tr>`).join('')
         : `<tr><td colspan="${r.show_pay ? 7 : 6}" class="empty">No overtime recorded.</td></tr>`;
       sc.pager('wPager', r, work, load);
     } catch (err) { MS.setMsg('msg', err.message, 'error'); }
+  }
+
+  const PAY_STATUS = { REQUESTED: 'Asked', ALERTED: 'CEO alerted', APPROVED: 'Approved: pay it', REJECTED: 'Rejected', PAID: 'Paid', CANCELLED: 'Cancelled' };
+
+  async function loadPayReq() {
+    MS.setMsg('msg', 'Loading…');
+    try {
+      const r = await MS.recall('OVERTIME_PAY_LIST', { page: pay.page, page_size: 50 });
+      payRows = r.rows;
+      const n = (r.to_alert || 0) + (r.to_decide || 0) + (r.to_pay || 0);
+      $('tPayN').textContent = n ? '(' + n + ')' : '';
+      MS.setMsg('msg', r.total + ' request' + (r.total === 1 ? '' : 's') + (r.to_alert ? ' · ' + r.to_alert + ' to send to the CEO' : '') + (r.to_decide ? ' · ' + r.to_decide + ' for you to decide' : '') + (r.to_pay ? ' · ' + r.to_pay + ' to pay' : ''));
+      $('pBody').innerHTML = payRows.length ? payRows.map((o) => `<tr${o.status === 'CANCELLED' || o.status === 'REJECTED' ? ' class="void"' : ''}>
+        <td>${esc(o.employee_name)}${o.note ? `<div class="sub">${esc(o.note)}</div>` : ''}</td>
+        <td>${esc(hr.hours(o.hours))}<div class="sub">${o.records.map((x) => esc(MS.shortDate(x.work_date))).join(', ')}</div></td>
+        <td class="num">${MS.money(o.amount)}</td>
+        <td>${MS.pill(o.status, PAY_STATUS[o.status] || MS.label(o.status))}${o.decision_comment ? `<div class="sub">${esc(o.decided_by_name)}: ${esc(o.decision_comment)}</div>` : ''}${o.status === 'PAID' ? `<div class="sub">${o.receipt_emailed_at ? 'receipt emailed' : 'paid'} · ${esc(MS.shortDate(String(o.paid_at).slice(0, 10)))}</div>` : ''}</td>
+        <td class="acts">${o.can_alert ? `<button type="button" class="primary" data-alert="${esc(o.overtime_pay_request_id)}">Alert the CEO</button>` : ''}${o.can_decide ? `<button type="button" class="primary" data-pdec="APPROVE" data-id="${esc(o.overtime_pay_request_id)}">Approve</button><button type="button" class="danger" data-pdec="REJECT" data-id="${esc(o.overtime_pay_request_id)}">Reject</button>` : ''}${o.can_pay ? `<button type="button" class="primary" data-ppay="${esc(o.overtime_pay_request_id)}">Pay</button>` : ''}${o.can_cancel ? `<button type="button" data-pcan="${esc(o.overtime_pay_request_id)}">Cancel</button>` : ''}</td></tr>`).join('')
+        : '<tr><td colspan="5" class="empty">No overtime pay requests.</td></tr>';
+      sc.pager('pPager', r, pay, load);
+    } catch (err) { MS.setMsg('msg', err.message, 'error'); }
+  }
+
+  async function loadPayroll() {
+    MS.setMsg('msg', 'Loading…');
+    try {
+      const r = await MS.recall('OVERTIME_PAYROLL_LIST', {});
+      prRows = r.waiting;
+      $('tPrN').textContent = r.total ? '(' + r.total + ')' : '';
+      $('prAll').hidden = !r.total;
+      MS.setMsg('msg', r.total + ' approved overtime record' + (r.total === 1 ? '' : 's') + ' waiting to be recorded in the payroll');
+      $('prBody').innerHTML = prRows.length ? prRows.map((o) => `<tr><td>${hr.person(o.employee_name, o.department_name)}</td><td>${esc(MS.shortDate(o.work_date))}</td><td>${esc(hr.hours(o.hours_worked))}</td><td class="num">${MS.money(o.cost_amount)}</td>
+        <td class="acts"><button type="button" class="primary" data-prec="${esc(o.overtime_record_id)}">Record in payroll</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nothing waiting.</td></tr>';
+      $('prDone').innerHTML = r.recorded.length ? r.recorded.map((o) => `<tr><td>${hr.person(o.employee_name, o.department_name)}</td><td>${esc(MS.shortDate(o.work_date))}</td><td>${esc(hr.hours(o.hours_worked))}</td><td class="num">${MS.money(o.cost_amount)}</td><td>${esc(o.payroll_recorded_by_name)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">None yet.</td></tr>';
+    } catch (err) { MS.setMsg('msg', err.message, 'error'); }
+  }
+
+  async function payForm(o) {
+    let money = [];
+    try { money = await MS.fin.money(); } catch (e) { /* shown below */ }
+    sc.ask({ title: 'Pay overtime · ' + o.employee_name, noText: true, button: 'Mark as paid',
+      info: 'GMD ' + MS.num(o.amount) + ' for ' + hr.hours(o.hours) + '. The staff member gets an emailed receipt.',
+      extra: `<div class="two"><label class="req">Paid from <select id="opMoney">${MS.fin.moneyOptions(money, '', 'BANK')}</select></label><label>Date paid <input id="opDate" type="date" value="${esc(MS.todayISO())}"></label></div>`,
+      run: async () => {
+        if (!dc.val('opMoney')) throw new Error('Choose the bank account or till.');
+        await MS.call('OVERTIME_PAY_PAY', Object.assign({ overtime_pay_request_id: o.overtime_pay_request_id, paid_date: dc.val('opDate') }, MS.fin.moneyPayload(dc.val('opMoney'))));
+        await load();
+      } });
   }
 
   async function loadRegister() {
@@ -127,8 +178,8 @@
   }
 
   const RECORD_FORMS = {
-    ver: (o) => sc.ask({ title: 'Verify overtime · ' + o.employee_name, noText: true, button: 'Verify',
-      info: MS.shortDate(o.work_date) + ' ' + o.actual_start + '-' + o.actual_end + ', ' + hr.hours(o.hours_worked) + '. Once verified, authorised hours go to the next payroll run' + (o.job_id ? ' and the cost is added to the job' : '') + '.',
+    ver: (o) => sc.ask({ title: 'Approve hours · ' + o.employee_name, noText: true, button: 'Approve hours',
+      info: MS.shortDate(o.work_date) + ' ' + o.actual_start + '-' + o.actual_end + ', ' + hr.hours(o.hours_worked) + '. Once approved, the System Administrator records them in the payroll (or the staff member asks to be paid now)' + (o.job_id ? ' and the cost is added to the job' : '') + '.',
       run: async () => { await MS.call('OVERTIME_VERIFY', { overtime_record_id: o.overtime_record_id }); await load(); } }),
     dis: (o) => sc.ask({ title: 'Dispute overtime · ' + o.employee_name, danger: true, label: 'Why', required: true, button: 'Dispute', info: 'The hours will not be paid and any cost added to a job is reversed.',
       run: async (t) => { await MS.call('OVERTIME_DISPUTE', { overtime_record_id: o.overtime_record_id, reason: t }); await load(); } }),
@@ -136,10 +187,12 @@
       run: async (t) => { await MS.call('OVERTIME_RECORD_CANCEL', { overtime_record_id: o.overtime_record_id, reason: t }); await load(); } })
   };
 
-  MS.boot({ page: 'overtime', any: ['OVERTIME_REQUEST', 'OVERTIME_APPROVE', 'OVERTIME_RECORD'] }).then(async () => {
+  MS.boot({ page: 'overtime', any: ['OVERTIME_REQUEST', 'OVERTIME_APPROVE', 'OVERTIME_RECORD', 'OVERTIME_PAYROLL_RECORD', 'OVERTIME_PAY_PROCESS', 'OVERTIME_PAY_APPROVE'] }).then(async () => {
     try { ref = await MS.call('OVERTIME_REF_GET'); } catch (err) { MS.setMsg('msg', err.message, 'error'); return; }
     $('reqBtn').hidden = !(MS.can('OVERTIME_REQUEST') && ref.can.request);
     $('recBtn').hidden = !(MS.can('OVERTIME_RECORD') && ref.can.record);
+    $('tabPayReq').hidden = !(ref.can.pay_process || ref.can.pay_approve);
+    $('tabPayroll').hidden = !ref.can.payroll;
     $('rStatus').innerHTML = MS.options(['REQUESTED', 'APPROVED', 'REJECTED', 'CANCELLED'], '', 'Any status');
     $('wStatus').innerHTML = MS.options(['RECORDED', 'VERIFIED', 'DISPUTED', 'CANCELLED'], '', 'Any status');
     $('wAuth').innerHTML = MS.options([{ value: 'AUTHORISED', label: 'Authorised' }, { value: 'UNAUTHORISED', label: 'Unauthorised' }], '', 'Authorised or not');
@@ -166,7 +219,24 @@
       const key = ['ver', 'dis', 'rcan'].find((k) => b.dataset[k]);
       if (key) RECORD_FORMS[key](recRows.find((x) => x.overtime_record_id === b.dataset[key]));
     });
-    if (['worked', 'register'].indexOf(MS.param('tab')) >= 0) sc.setTab('tabs', MS.param('tab'), state);
+    $('pBody').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const id = b.dataset.alert || b.dataset.id || b.dataset.ppay || b.dataset.pcan;
+      const o = payRows.find((x) => x.overtime_pay_request_id === id);
+      if (b.dataset.alert) MS.call('OVERTIME_PAY_ALERT', { overtime_pay_request_id: id }).then(load).catch((err) => MS.alert(err.message));
+      else if (b.dataset.pdec) sc.ask({ title: (b.dataset.pdec === 'APPROVE' ? 'Approve overtime pay · ' : 'Reject overtime pay · ') + o.employee_name, info: 'GMD ' + MS.num(o.amount) + ' for ' + hr.hours(o.hours) + '.',
+        label: b.dataset.pdec === 'APPROVE' ? 'Note (optional)' : 'Why not', required: b.dataset.pdec !== 'APPROVE', danger: b.dataset.pdec !== 'APPROVE', button: b.dataset.pdec === 'APPROVE' ? 'Approve' : 'Reject',
+        run: async (t) => { await MS.call('OVERTIME_PAY_DECIDE', dc.clean({ overtime_pay_request_id: id, decision: b.dataset.pdec, comment: t })); await load(); } });
+      else if (b.dataset.ppay) payForm(o);
+      else if (b.dataset.pcan) MS.call('OVERTIME_PAY_CANCEL', { overtime_pay_request_id: id }).then(load).catch((err) => MS.alert(err.message));
+    });
+    $('prBody').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-prec]');
+      if (b) MS.call('OVERTIME_PAYROLL_RECORD', { overtime_record_ids: [b.dataset.prec] }).then(load).catch((err) => MS.alert(err.message));
+    });
+    $('prAll').addEventListener('click', () => MS.call('OVERTIME_PAYROLL_RECORD', { all: true }).then(load).catch((err) => MS.alert(err.message)));
+    if (['worked', 'register', 'payreq', 'payroll'].indexOf(MS.param('tab')) >= 0) sc.setTab('tabs', MS.param('tab'), state);
     load();
   });
 })();

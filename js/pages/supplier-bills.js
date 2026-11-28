@@ -1,5 +1,5 @@
 /* Supplier bills & payments: record a bill against its purchase order with the three-way match (order, goods received,
-   bill); the Finance Manager accepts differences; payments are prepared, approved (not by the preparer, within the
+   bill); the Finance Officer accepts differences; payments are prepared, approved (not by the preparer, within the
    limit), paid from a till or bank, and can be reversed. */
 (function () {
   const MS = window.MS;
@@ -104,7 +104,7 @@
       try {
         const b = await MS.call('SUPPLIER_BILL_RECORD', d);
         dlg.close();
-        MS.setMsg('listMsg', b.status === 'DISPUTED' ? 'Bill ' + b.supplier_invoice_ref + ' does not match: it waits for the Finance Manager.' : 'Bill ' + b.supplier_invoice_ref + ' matches and is in the books.', b.status === 'DISPUTED' ? 'error' : 'ok');
+        MS.setMsg('listMsg', b.status === 'DISPUTED' ? 'Bill ' + b.supplier_invoice_ref + ' does not match: it waits for the CEO.' : 'Bill ' + b.supplier_invoice_ref + ' matches and is in the books.', b.status === 'DISPUTED' ? 'error' : 'ok');
         load();
         view(b.supplier_invoice_id);
       } catch (err) { $('billError').textContent = err.message; } finally { MS.busy($('billSave'), false); }

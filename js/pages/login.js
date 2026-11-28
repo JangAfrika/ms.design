@@ -114,27 +114,30 @@
     $('signupBtn').textContent = 'Create account';
   }
 
+  /** Fingerprint sign-in. Only a device that has fingerprint turned on (flag set on this device) pops the prompt up, when the person touches the email or
+   *  password box; the icon at the right of the password box asks again. Nothing is asked of the server about an email, so no account can be guessed. */
   function setupFingerprint() {
-    const P = MS.passkeys;
-    if (!P || !P.supported()) return;
+    const P = MS.passkeys, btn = $('fpBtn');
+    if (!P || !P.supported() || !btn) return;
+    let busy = false, touched = false, lastAsk = 0, usable = false;
+    const ask = async (manual) => {
+      if (busy) return;
+      if (!manual && Date.now() - lastAsk < 30000) return;   // after a cancel do not pop up again straight away
+      busy = true; lastAsk = Date.now();
+      btn.classList.add('busy'); note('loginError', '');
+      try { signedIn(await P.signIn()); }
+      catch (err) { if (manual || !err || err.name !== 'NotAllowedError') note('loginError', P.friendly(err, 'login')); btn.classList.toggle('here', P.enabledHere()); }
+      finally { busy = false; btn.classList.remove('busy'); }
+    };
     P.available().then((yes) => {
       if (!yes) return;
-      $('fpBox').hidden = false;
-      $('fpBtn').classList.toggle('here', P.enabledHere());
+      usable = true; btn.hidden = false;   // the icon always works; the automatic pop-up needs the flag on this device (checked below)
+      btn.classList.toggle('here', P.enabledHere());
     });
-    $('fpBtn').addEventListener('click', async () => {
-      const btn = $('fpBtn'), label = btn.querySelector('span');
-      note('fpError', '');
-      note('loginError', '');
-      btn.disabled = true;
-      label.textContent = 'Waiting for your fingerprint…';
-      try {
-        signedIn(await P.signIn());
-      } catch (err) {
-        note('fpError', P.friendly(err, 'login'));
-        btn.classList.toggle('here', P.enabledHere());
-      } finally { btn.disabled = false; label.textContent = 'Sign in with fingerprint'; }
-    });
+    ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { touched = true; }, { once: true, capture: true }));
+    const auto = () => { if (usable && touched && P.enabledHere()) ask(false); };
+    ['loginUser', 'loginPass'].forEach((id) => { $(id).addEventListener('focus', auto); $(id).addEventListener('click', auto); });
+    btn.addEventListener('click', () => ask(true));
   }
 
   const resetCode = MS.param('reset');

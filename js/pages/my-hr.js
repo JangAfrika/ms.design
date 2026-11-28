@@ -54,7 +54,18 @@
       ${o.requests.map((r) => { const rec = o.records.find((x) => x.overtime_request_id === r.overtime_request_id && x.status !== 'CANCELLED');
         return `<tr><td>${esc(MS.shortDate(r.overtime_date))}</td><td>${esc(r.planned_start)}-${esc(r.planned_end)} · ${esc(hr.hours(r.planned_hours))}</td><td>${rec ? esc(rec.actual_start) + '-' + esc(rec.actual_end) + ' · ' + esc(hr.hours(rec.hours_worked)) : ''}</td><td>${esc(MS.label(r.reason_category))}</td><td>${MS.pill(rec ? rec.status : r.status)}${rec && rec.payment_status === 'PAID' ? ' ' + MS.pill('PAID') : ''}</td></tr>`; }).join('')}
       ${o.records.filter((x) => !x.overtime_request_id).map((r) => `<tr><td>${esc(MS.shortDate(r.work_date))}</td><td></td><td>${esc(r.actual_start)}-${esc(r.actual_end)} · ${esc(hr.hours(r.hours_worked))}</td><td>No request</td><td>${MS.pill('UNAUTHORISED')}</td></tr>`).join('')}</tbody></table></div>
-      <p class="fin-note">Overtime must be requested and approved before the work. Your supervisor records the hours and a second person checks them before they are paid.</p>` : '<p class="empty">No overtime.</p>'}`;
+      <p class="fin-note">Overtime must be requested and approved before the work. Your head of department records the hours and the General Manager or CEO approves them before they are paid.</p>` : '<p class="empty">No overtime.</p>'}`;
+    const claim = o.claimable || [], prs = o.pay_requests || [];
+    if (claim.length || prs.length) {
+      const total = claim.reduce((t, x) => t + Number(x.cost_amount || 0), 0);
+      $('otBox').insertAdjacentHTML('beforeend', `<h4 style="margin-top:14px">Overtime pay</h4>
+        ${claim.length ? `<p class="fin-note">${claim.length} approved overtime record${claim.length === 1 ? '' : 's'} (${esc(MS.money(total))}) not paid yet. It is paid with the payroll, or you can ask for it now: Finance alerts the CEO, the CEO approves, Finance pays and you get an emailed receipt.</p>
+        <button type="button" class="primary" id="otPayNow">Ask for ${esc(MS.money(total))} now</button>` : ''}
+        ${prs.length ? `<div class="tablewrap"><table class="inv"><thead><tr><th>Asked</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody>${prs.slice(0, 8).map((x) => `<tr><td>${esc(MS.shortDate(String(x.created_at).slice(0, 10)))}</td><td class="num">${MS.money(x.amount)}</td><td>${MS.pill(x.status)}${x.decision_comment ? `<div class="sub">${esc(x.decision_comment)}</div>` : ''}</td><td>${x.can_cancel ? `<button type="button" data-otcan="${esc(x.overtime_pay_request_id)}">Cancel</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`);
+      const pn = $('otPayNow');
+      if (pn) pn.onclick = async () => { MS.busy(pn, true, 'Sending…'); try { await MS.call('OVERTIME_PAY_REQUEST', {}); await load(); } catch (err) { MS.busy(pn, false); MS.alert(err.message); } };
+      $('otBox').querySelectorAll('[data-otcan]').forEach((b) => { b.onclick = async () => { try { await MS.call('OVERTIME_PAY_CANCEL', { overtime_pay_request_id: b.dataset.otcan }); await load(); } catch (err) { MS.alert(err.message); } }; });
+    }
 
     const rows = d.training.rows;
     $('trainBox').innerHTML = `<h3>My training</h3>${rows.length ? `<div class="tablewrap"><table class="inv"><thead><tr><th>Training</th><th>Required</th><th>Due</th><th>Status</th><th>Done on</th></tr></thead><tbody>

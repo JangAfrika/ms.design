@@ -64,7 +64,7 @@
           b.can_cancel && ['vCancelB', 'Cancel it', 'danger', () => sc.ask({ title: 'Cancel this opening stock', label: 'Reason', required: true, danger: true, button: 'Cancel it',
             run: (t) => MS.call('OPENING_STOCK_CANCEL', { opening_batch_id: b.opening_batch_id, reason: t }) }).then((ok) => ok && refresh())],
           b.can_edit && ['vEdit', 'Change', '', () => { sc.closeView(); openEditor(b); }],
-          b.can_submit && ['vSubmit', 'Send to Finance', 'primary', () => sc.ask({ title: 'Send to Finance', info: 'The Finance Manager checks the ' + count(b.line_count, 'item') + ' and posts them. You cannot change them while they are with Finance.',
+          b.can_submit && ['vSubmit', 'Send to Finance', 'primary', () => sc.ask({ title: 'Send to Finance', info: 'The CEO checks the ' + count(b.line_count, 'item') + ' and posts them. You cannot change them while they are with Finance.',
             noText: true, button: 'Send', run: () => MS.call('OPENING_STOCK_SUBMIT', { opening_batch_id: b.opening_batch_id }) }).then((ok) => ok && refresh())],
           b.can_reject && ['vReject', 'Send back', 'danger', () => sc.ask({ title: 'Send back to Stores', label: 'What needs correcting', required: true, danger: true, button: 'Send back',
             run: (t) => MS.call('OPENING_STOCK_REJECT', { opening_batch_id: b.opening_batch_id, reason: t }) }).then((ok) => ok && refresh())],
