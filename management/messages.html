@@ -32,7 +32,7 @@
     <div class="msg" id="msg" role="status"></div>
     <div class="mx" id="mx">
       <section class="mx-list" aria-label="Conversations">
-        <div class="mx-head"><h2>Messages</h2><div class="btns"><button type="button" class="primary" id="newMsg" hidden>New message</button></div></div>
+        <div class="mx-head"><h2>Messages</h2><div class="btns"><button type="button" class="primary" id="newMsg" hidden>New message</button><button type="button" id="newGrp" data-noicon="1" hidden>New group</button></div></div>
         <div class="mx-search"><input type="search" id="mxSearch" placeholder="Search messages" aria-label="Search messages" autocomplete="off"></div>
         <ul class="mx-rows" id="mxRows"></ul>
       </section>
@@ -48,15 +48,30 @@
       <div class="pager" id="pager"></div>
     </div>
     <dialog id="mxNew"><form class="dlg" id="mxForm" novalidate>
-      <h3>New message</h3>
+      <h3 id="mxNewTitle">New message</h3>
+      <div class="mx-kind" id="mxKind"><button type="button" data-kind="dm" data-noicon="1" class="on">One person</button><button type="button" data-kind="grp" data-noicon="1">New group</button></div>
+      <label class="req" id="mxNameWrap" hidden>Group name <input id="mxGName" maxlength="80" autocomplete="off" placeholder="For example: Production team"></label>
       <div class="mx-chips" id="mxChips"></div>
-      <label>To <input type="search" id="mxWho" placeholder="Search by name or role" autocomplete="off"></label>
+      <label><span id="mxWhoLabel">To</span> <input type="search" id="mxWho" placeholder="Search by name or role" autocomplete="off"></label>
       <div class="mx-pick" id="mxPick"></div>
-      <label class="req">Subject <input id="mxSub" maxlength="200" autocomplete="off"></label>
-      <label class="req">Message <textarea id="mxText" rows="5" maxlength="10000"></textarea></label>
+      <label class="req" id="mxTextLabel">Message <textarea id="mxText" rows="4" maxlength="10000"></textarea></label>
       <div class="err" id="mxErr"></div>
       <div class="btns"><button type="button" id="mxCancel">Cancel</button><button type="submit" class="primary" id="mxSend">Send</button></div>
     </form></dialog>
+    <dialog id="mxMem"><div class="dlg">
+      <h3 id="mxMemTitle">Members</h3>
+      <ul class="mx-members" id="mxMemList"></ul>
+      <p class="sub" id="mxMemNote" hidden>Only the person who created the group adds or removes people.</p>
+      <div id="mxMemOwner" hidden>
+        <label>Group name <span class="mx-inline"><input id="mxMemName" maxlength="80" autocomplete="off"><button type="button" id="mxMemRename" data-noicon="1">Rename</button></span></label>
+        <div class="mx-chips" id="mxMemChips"></div>
+        <label>Add people <input type="search" id="mxMemWho" placeholder="Search by name or role" autocomplete="off"></label>
+        <div class="mx-pick" id="mxMemPick"></div>
+        <button type="button" class="primary" id="mxMemAddBtn" data-noicon="1">Add selected people</button>
+      </div>
+      <div class="err" id="mxMemErr"></div>
+      <div class="btns"><button type="button" id="mxMemClose">Close</button></div>
+    </div></dialog>
   </main>
   </div>
 </div>
