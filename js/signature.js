@@ -18,8 +18,7 @@
     const none = info && !info.has_signature;
     d.innerHTML = `<form class="dlg" id="sgForm" novalidate><h3>Sign this ${word}</h3>
       ${none ? `<div class="notice-bar">You have not set your signature yet. Add it here first (upload a picture, draw it, or type your name).</div><div id="sgSetup" class="dpanel"></div>`
-        : `<p class="sub">Your signature, name, title, the time and a verification code are added to the ${word}. ${kind === 'QUOTATION' ? 'After this the customer copy carries your signature; changing the proforma later removes it and it must be signed again.' : 'After this the ' + word + ' is locked as signed.'} Anyone can check the code on the verify page.</p>
-        <label class="req">Your password <input id="sgPw" type="password" autocomplete="current-password" required></label>`}
+        : `<p class="sub">Your signature, name, title, the time and a verification code are added to the ${word}. ${kind === 'QUOTATION' ? 'After this the customer copy carries your signature; changing the proforma later removes it and it must be signed again.' : 'After this the ' + word + ' is locked as signed.'} Anyone can check the code on the verify page.</p>`}
       <div class="err" id="sgError"></div>
       <div class="btns"><button type="button" id="sgCancel">Cancel</button>${none ? '<button type="button" class="primary" id="sgNext">I saved it, continue</button>' : '<button type="submit" class="primary" id="sgGo">Sign</button>'}</div></form>`;
     d.showModal();
@@ -33,16 +32,14 @@
     d.querySelector('#sgForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (none) return;
-      const err = d.querySelector('#sgError'), pw = d.querySelector('#sgPw');
+      const err = d.querySelector('#sgError');
       err.textContent = '';
-      if (!pw.value) { err.textContent = 'Enter your password to confirm.'; pw.focus(); return; }
       try {
-        const r = await MS.busy(d.querySelector('#sgGo'), MS.call('DOC_SIGN', { kind, id, password: pw.value }), 'Signing…');
-        pw.value = '';
+        const r = await MS.busy(d.querySelector('#sgGo'), MS.call('DOC_SIGN', { kind, id }), 'Signing…');
         d.close();
         if (MS.toast) MS.toast('Signed. Verification code ' + r.verification_code);
         if (onDone) onDone(r);
-      } catch (x) { err.textContent = x.message; pw.value = ''; }
+      } catch (x) { err.textContent = x.message; }
     });
   };
 
@@ -64,23 +61,20 @@
     const d = dialog();
     d.innerHTML = `<form class="dlg" id="sgForm" novalidate><h3>${esc(o.title)}</h3><p class="sub">${o.text}</p>
       ${o.reason ? '<label>Reason (optional) <input id="sgReason" type="text" maxlength="300" placeholder="e.g. a small error in the price"></label>' : ''}
-      <label class="req">Your password <input id="sgPw" type="password" autocomplete="current-password" required></label>
       <div class="err" id="sgError"></div>
       <div class="btns"><button type="button" id="sgCancel">Cancel</button><button type="submit" class="${o.danger ? 'danger-solid' : 'primary'}" id="sgGo">${esc(o.button)}</button></div></form>`;
     d.showModal();
     d.querySelector('#sgCancel').onclick = () => d.close();
     d.querySelector('#sgForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const err = d.querySelector('#sgError'), pw = d.querySelector('#sgPw');
+      const err = d.querySelector('#sgError');
       err.textContent = '';
-      if (!pw.value) { err.textContent = 'Enter your password to confirm.'; pw.focus(); return; }
       try {
-        const r = await MS.busy(d.querySelector('#sgGo'), MS.call(o.action, Object.assign({ password: pw.value, reason: d.querySelector('#sgReason') ? d.querySelector('#sgReason').value.trim() : undefined }, o.payload)), o.busy);
-        pw.value = '';
+        const r = await MS.busy(d.querySelector('#sgGo'), MS.call(o.action, Object.assign({ reason: d.querySelector('#sgReason') ? d.querySelector('#sgReason').value.trim() : undefined }, o.payload)), o.busy);
         d.close();
         if (MS.toast) MS.toast(o.done);
         if (o.onDone) o.onDone(r);
-      } catch (x) { err.textContent = x.message; pw.value = ''; }
+      } catch (x) { err.textContent = x.message; }
     });
   }
 

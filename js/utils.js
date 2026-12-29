@@ -44,7 +44,7 @@
     if (table === 'jobs' && id) return 'jobs/job.html?id=' + q;
     if (table === 'job_to_create' && id) return 'jobs/job-new.html?quotation_id=' + q;
     if (table === 'quotations' && id) return 'customers/quotation.html?id=' + q;
-    if (table === 'messages') return 'management/messages.html';
+    if (table === 'messages' || table === 'group_messages' || table === 'message_groups') return 'management/messages.html';
     if (table === 'role_requests') return 'admin/users.html?tab=requests';
     if (table === 'users') return 'admin/users.html';
     return 'notifications.html';

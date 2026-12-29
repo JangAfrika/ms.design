@@ -2,9 +2,9 @@
 window.APP_CONFIG = {
   // Your Apps Script Web App URL (Deploy > Manage deployments). It ends with /exec.
   // Editing the existing deployment (New version) keeps the same URL.
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzpWLSwRAshLQBGOdbzPFgH1v0H853AzfoZsY1nEj02j6rvp2nkzwxL-KN5fGYIWDi6/exec',
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxiTqlAQBWWlSboiWyYgeEsuQNhHQF4RHnj_tUryWd90turWI34vW4lf8pdKxtypN4B/exec',
 
-  APP_NAME: 'MS Designs & Printing',
+  APP_NAME: 'M.S Designs & Printing',
   APP_SUB: 'Business Management System',
   APP_LOGO: 'logo.png',      // the company logo, next to index.html; empty shows the MS mark
   BRAND_COLOR: '',           // e.g. '#0e5a61'; leave '' for the standard blue

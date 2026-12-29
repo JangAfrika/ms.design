@@ -53,6 +53,7 @@
     { group: 'Purchasing', items: [
       { page: 'purchase-requests', href: 'purchasing/purchase-requests.html', label: 'Purchase requests', icon: 'file', any: ['PURCHASE_REQUEST', 'PURCHASE_APPROVE'] },
       { page: 'purchase-orders', href: 'purchasing/purchase-orders.html', label: 'Purchase orders', icon: 'invoice', any: ['PO_CREATE', 'PURCHASE_APPROVE', 'INVENTORY_RECEIVE', 'FINANCE_VIEW'] },
+      { page: 'material-requests', href: 'purchasing/material-requests.html', label: 'Material requests', icon: 'clipboard', any: ['LPO_UPLOAD', 'LPO_APPROVE'] },
       { page: 'goods-received', href: 'purchasing/goods-received.html', label: 'Goods received', icon: 'truck', any: ['INVENTORY_RECEIVE', 'PO_CREATE'] },
       { page: 'supplier-bills', href: 'purchasing/supplier-bills.html', label: 'Supplier bills & payments', icon: 'receipt', any: ['FINANCE_VIEW', 'SUPPLIER_PAYMENT_PREPARE'] },
       { page: 'suppliers', href: 'purchasing/suppliers.html', label: 'Suppliers', icon: 'briefcase', any: ['SUPPLIER_MANAGE', 'PO_CREATE', 'FINANCE_VIEW'] }
