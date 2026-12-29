@@ -76,7 +76,8 @@
     const files = MS.jobFiles.panel(j);
     const comments = `<div class="dpanel wide"><h3>Comments</h3><ul class="jcomments">${(j.comments || []).map((x) => `<li><span class="sub">${esc(x.author_name || '')} · ${esc(MS.when(x.created_at))}</span><p>${esc(x.body)}</p></li>`).join('') || '<li class="empty">No comments yet.</li>'}</ul>
       <form class="comment-form" id="commentForm"><textarea id="commentText" rows="2" maxlength="2000" placeholder="Write a comment for the team" aria-label="Comment"></textarea><button type="submit" class="primary">Add</button></form></div>`;
-    $('jBody').innerHTML = notices.join('') + where + workBar + `<div class="dgrid">${routePanel(j)}${details}${teamPanel(j)}${pdPanel(j)}${items}${files}${comments}</div>${historyLink(j)}`;
+    $('jBody').innerHTML = notices.join('') + where + workBar + `<div class="dgrid">${routePanel(j)}${details}${teamPanel(j)}${pdPanel(j)}${items}${MS.jobMaterials.panel()}${files}${comments}</div>${historyLink(j)}`;
+    MS.jobMaterials.mount(j, load);
     $('commentForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const t = $('commentText').value.trim();

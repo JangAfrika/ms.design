@@ -198,7 +198,7 @@
       st === 'SENT' && can && nexts.indexOf('REJECTED') >= 0 && '<button type="button" data-act="reject">Customer rejected</button>',
       needsApproval && MS.can('QUOTATION_APPROVE') && ['DRAFT', 'SENT', 'REVISED', 'CHANGES_REQUESTED'].indexOf(st) >= 0 && q.prepared_by !== MS.user.user_id && '<button type="button" data-act="approve">Approve discount</button>',
       st === 'ACCEPTED' && canInv && !(q.invoices || []).length && '<button type="button" class="primary" data-act="invoice">Create invoice</button>',
-      st === 'ACCEPTED' && !jobs.length && MS.can('JOB_CREATE') && `<a class="btn primary" href="jobs/job-new.html?quotation_id=${encodeURIComponent(q.quotation_id)}">Create job card</a>`,
+      st === 'ACCEPTED' && !jobs.length && MS.can('JOB_CREATE') && sg.signed && `<a class="btn primary" href="jobs/job-new.html?quotation_id=${encodeURIComponent(q.quotation_id)}">Create job card</a>`,
       ['SENT', 'CHANGES_REQUESTED'].indexOf(st) >= 0 && can && nexts.indexOf('EXPIRED') >= 0 && '<button type="button" data-act="expire">Mark expired</button>',
       can && nexts.indexOf('CANCELLED') >= 0 && '<button type="button" class="danger" data-act="cancel">Cancel proforma invoice</button>',
       q.can_delete && '<button type="button" class="danger" data-act="delete" title="Remove this cancelled proforma for good">Delete proforma invoice</button>',
@@ -214,7 +214,7 @@
     if (st === 'CHANGES_REQUESTED' && lastReply) notices.push('<b>' + esc(lastReply.respondent_name) + '</b> asked for changes on ' + esc(MS.when(lastReply.responded_at)) + ': <q>' + esc(lastReply.comment) + '</q> Edit the lines below, then send the new revision.');
     if (needsApproval && ['DRAFT', 'SENT', 'REVISED', 'CHANGES_REQUESTED'].indexOf(st) >= 0) notices.push(`The discount of ${esc(MS.money(q.discount_amount))} needs approval by a manager before the customer can approve it.`);
     if (st === 'SENT' && q.valid_until && String(q.valid_until).slice(0, 10) < MS.todayISO()) notices.push('This proforma invoice is past its valid-until date.');
-    if (st === 'ACCEPTED' && !jobs.length) notices.push('The customer approved this proforma invoice. The General Manager creates the job card next.');
+    if (st === 'ACCEPTED' && !jobs.length) notices.push(sg.signed ? 'The customer approved this proforma invoice. The General Manager or Marketing creates the job card next.' : 'The customer approved this proforma invoice, but it has no digital signature. The CEO or the General Manager must sign it before the job card can be created.');
 
     const custLink = MS.can('CUSTOMER_VIEW') ? MS.lnk('customers/customer.html?id=' + encodeURIComponent(q.customer_id), q.customer_name) : esc(q.customer_name);
     $('dBody').innerHTML = `
@@ -382,7 +382,7 @@
         try {
           await act('QUOTATION_DECISION', { status: 'ACCEPTED', channel: $('apVia').value, accepted_on: $('apOn').value, note: $('apNote').value.trim() });
           dlg.close();
-          MS.setMsg('dStatus', 'Approval recorded. The General Manager has been told to create the job card.', 'ok');
+          MS.setMsg('dStatus', 'Approval recorded. The General Manager and Marketing have been told to create the job card.', 'ok');
         } catch (err) { $('apError').textContent = err.message; } finally { MS.busy($('apSave'), false); }
       };
       $('apCancel').onclick = () => dlg.close();

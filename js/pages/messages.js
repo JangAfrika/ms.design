@@ -26,24 +26,26 @@
       const r = await MS.recall('MESSAGE_THREAD_LIST', { search: state.search, page_size: 50 });
       rows = r.rows;
       $('newMsg').hidden = !r.can.send;
+      $('newGrp').hidden = !r.can.send;
       MS.store.update({ unread_messages: r.unread || 0 });
       MS.setMessageDot(r.unread || 0);
       const sig = JSON.stringify([rows, state.open]);
       if (sig === listSig) return;
       listSig = sig;
       $('mxRows').innerHTML = rows.length ? rows.map((c) => `<li data-id="${esc(c.thread_id)}" class="${c.unread ? 'unread' : ''}${c.thread_id === state.open ? ' current' : ''}">
-        <div><div class="nm"><b>${esc(c.with.name)}</b>${c.unread ? '<span class="mx-dot" title="Unread"></span>' : ''}</div><div class="sbj">${esc(c.subject || '(no subject)')}</div><div class="pv">${c.last_mine ? 'You: ' : ''}${esc(c.preview)}</div></div>
+        <div><div class="nm">${c.is_group ? '<span class="mx-grp" title="Group">' + MS.icon('users') + '</span>' : ''}<b>${esc(c.is_group ? c.group_name : c.with.name)}</b>${c.unread ? '<span class="mx-dot" title="Unread"></span>' : ''}</div>${c.is_group ? `<div class="sbj">${c.member_count} members</div>` : (c.subject ? `<div class="sbj">${esc(c.subject)}</div>` : '')}<div class="pv">${c.last_mine ? 'You: ' : ''}${esc(c.preview)}</div></div>
         <span class="at">${esc(when(c.at))}</span></li>`).join('') : `<li class="mx-empty">${state.search ? 'No conversation matches.' : 'No messages yet.'}</li>`;
     } catch (err) { MS.setMsg('msg', err.message, 'error'); }
   }
 
   function shell(t) {
     $('mxThread').innerHTML = `<div class="mx-head"><div><h2 id="mxTitle"></h2><div class="sub" id="mxWith"></div></div>
-        <div class="btns"><button type="button" class="mx-back" id="mxBack">${MS.icon('back')} Back</button><button type="button" id="mxDel">${MS.icon('x')} Delete</button></div></div>
+        <div class="btns"><button type="button" class="mx-back" id="mxBack">${MS.icon('back')} Back</button>${t.is_group ? `<button type="button" id="mxMembers" data-noicon="1">${MS.icon('users')} Members</button>` : ''}${!t.is_group || t.is_owner ? `<button type="button" id="mxDel">${MS.icon('x')} ${t.is_group ? 'Delete group' : 'Delete'}</button>` : ''}</div></div>
       <div class="mx-bubbles" id="mxBubbles"></div>
       <form class="mx-reply" id="mxReply"><textarea id="mxBody" rows="2" maxlength="10000" placeholder="Write a reply" aria-label="Write a reply"></textarea><button type="submit" class="primary" id="mxGo" disabled>${MS.icon('send')} Send</button></form>`;
     $('mxBack').onclick = () => openThread('');
-    $('mxDel').onclick = removeThread;
+    if ($('mxDel')) $('mxDel').onclick = removeThread;
+    if ($('mxMembers')) $('mxMembers').onclick = openMembers;
     const box = $('mxBody'), go = $('mxGo');
     const fit = () => { go.disabled = !box.value.trim(); };
     box.addEventListener('input', () => { fit(); typed = Date.now(); });
@@ -52,17 +54,17 @@
   }
 
   function paint(t, stick) {
-    $('mxTitle').textContent = t.subject || '(no subject)';
-    $('mxWith').textContent = 'With ' + t.with.name + (t.with.role ? ' · ' + t.with.role : '');
+    $('mxTitle').textContent = t.is_group ? t.group_name : t.with.name;
+    $('mxWith').textContent = t.is_group ? t.members.length + ' members: ' + t.members.map((m) => m.name).join(', ') : (t.with.role || '') + (t.subject ? (t.with.role ? ' · ' : '') + t.subject : '');
     $('mxReply').hidden = !t.can_reply;
     const box = $('mxBubbles');
     const near = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    const sig = JSON.stringify(t.messages.map((m) => [m.message_id, m.read_at]));
+    const sig = JSON.stringify([t.group_name, t.members && t.members.map((m) => m.user_id), t.messages.map((m) => [m.message_id, m.read_at])]);
     if (sig === threadSig) return;
     const first = threadSig === '';
     threadSig = sig;
-    box.innerHTML = t.messages.map((m) => `<div class="mx-b ${m.mine ? 'mine' : 'theirs'}"><div class="tx">${esc(m.body)}</div><div class="meta">${m.mine ? 'You' : esc(m.from)} · ${esc(when(m.sent_at))}${m.mine && m.read_at ? ' · read' : ''}</div></div>`).join('');
-    if (first || stick || near || t.messages[t.messages.length - 1].mine) box.scrollTop = box.scrollHeight;
+    box.innerHTML = t.messages.map((m) => (m.system ? `<div class="mx-sys">${esc(m.body)} · ${esc(when(m.sent_at))}</div>` : `<div class="mx-b ${m.mine ? 'mine' : 'theirs'}"><div class="tx">${esc(m.body)}</div><div class="meta">${m.mine ? 'You' : esc(m.from)} · ${esc(when(m.sent_at))}${m.mine && m.read_at ? ' · read' : ''}</div></div>`)).join('');
+    if (first || stick || near || t.messages.length && t.messages[t.messages.length - 1].mine) box.scrollTop = box.scrollHeight;
   }
 
   async function loadThread(first) {
@@ -120,6 +122,13 @@
   }
 
   async function removeThread() {
+    if (thread && thread.is_group) {
+      if (thread.members.length > 1) { MS.toast('Remove everyone else from the group first (' + (thread.members.length - 1) + ' still in it). Open Members to do that.', 'error'); return; }
+      const yes = await MS.confirm('Delete this group?', 'You are the only one left in it. The group and its messages are deleted for good.', { danger: true, confirmText: 'Delete group' });
+      if (!yes) return;
+      try { await MS.call('MESSAGE_GROUP_DELETE', { group_id: thread.group_id }); openThread(''); } catch (err) { MS.toast(err.message, 'error'); }
+      return;
+    }
     const ok = await MS.confirm('Delete this conversation?', 'It is removed from your messages only. The other person keeps their copy.', { danger: true, confirmText: 'Delete' });
     if (!ok) return;
     try { await MS.call('MESSAGE_THREAD_HIDE', { thread_id: state.open }); openThread(''); } catch (err) { MS.toast(err.message, 'error'); }
@@ -129,45 +138,105 @@
   const personOpts = (sel, blank) => MS.options(people.rows.map((p) => ({ value: p.user_id, label: p.name + (p.department_name ? ' · ' + p.department_name : '') })), sel, blank);
 
   const chosen = new Map();
-  function drawPick() {
-    const q = $('mxWho').value.trim().toLowerCase();
-    const list = people.rows.filter((p) => !q || (p.name + ' ' + (p.position_title || '') + ' ' + (p.department_name || '')).toLowerCase().indexOf(q) >= 0);
-    $('mxPick').innerHTML = list.length ? list.map((p) => `<label><input type="checkbox" value="${esc(p.user_id)}"${chosen.has(p.user_id) ? ' checked' : ''}><span>${esc(p.name)} <span class="rl">· ${esc(p.position_title || p.department_name || '')}</span></span></label>`).join('') : '<div class="mx-empty">Nobody found.</div>';
-    $('mxChips').innerHTML = Array.from(chosen.values()).map((p) => `<button type="button" data-rm="${esc(p.user_id)}" aria-label="Remove ${esc(p.name)}">${esc(p.name)} ×</button>`).join('');
+  let kind = 'dm';
+  function drawPick(whoId, pickId, chipsId, skip) {
+    const q = $(whoId).value.trim().toLowerCase();
+    const list = people.rows.filter((p) => !(skip && skip[p.user_id]) && (!q || (p.name + ' ' + (p.position_title || '') + ' ' + (p.department_name || '')).toLowerCase().indexOf(q) >= 0));
+    $(pickId).innerHTML = list.length ? list.map((p) => `<label><input type="checkbox" value="${esc(p.user_id)}"${chosen.has(p.user_id) ? ' checked' : ''}><span>${esc(p.name)} <span class="rl">· ${esc(p.position_title || p.department_name || '')}</span></span></label>`).join('') : '<div class="mx-empty">Nobody matches.</div>';
+    $(chipsId).innerHTML = Array.from(chosen.values()).map((p) => `<button type="button" data-rm="${esc(p.user_id)}" aria-label="Remove ${esc(p.name)}">${esc(p.name)} ×</button>`).join('');
+  }
+  const drawCompose = () => drawPick('mxWho', 'mxPick', 'mxChips');
+
+  function setKind(k) {
+    kind = k;
+    document.querySelectorAll('#mxKind button').forEach((b) => b.classList.toggle('on', b.dataset.kind === k));
+    $('mxNameWrap').hidden = k !== 'grp';
+    $('mxNewTitle').textContent = k === 'grp' ? 'New group' : 'New message';
+    $('mxWhoLabel').textContent = k === 'grp' ? 'Members (you are added automatically)' : 'To';
+    $('mxTextLabel').firstChild.textContent = k === 'grp' ? 'First message (optional) ' : 'Message ';
+    $('mxTextLabel').classList.toggle('req', k !== 'grp');
+    $('mxSend').textContent = k === 'grp' ? 'Create group' : 'Send';
+    if (k === 'dm' && chosen.size > 1) { const first = Array.from(chosen.values())[0]; chosen.clear(); chosen.set(first.user_id, first); }
+    drawCompose();
   }
 
-  async function compose(toId, subject) {
+  async function compose(toId, k) {
     try { await loadPeople(); } catch (err) { MS.setMsg('msg', err.message, 'error'); return; }
     chosen.clear();
     if (toId) { const p = people.rows.find((x) => x.user_id === toId); if (p) chosen.set(toId, p); }
-    $('mxForm').reset(); $('mxErr').textContent = ''; $('mxSub').value = subject || '';
-    drawPick();
+    $('mxForm').reset(); $('mxErr').textContent = '';
+    setKind(k || 'dm');
     MS.openDialog('mxNew');
   }
 
   function wireCompose() {
-    $('mxWho').addEventListener('input', drawPick);
+    $('mxWho').addEventListener('input', drawCompose);
+    $('mxKind').addEventListener('click', (e) => { const b = e.target.closest('button[data-kind]'); if (b) setKind(b.dataset.kind); });
     $('mxPick').addEventListener('change', (e) => {
       const i = e.target.closest('input[type=checkbox]'); if (!i) return;
-      if (i.checked) chosen.set(i.value, people.rows.find((p) => p.user_id === i.value)); else chosen.delete(i.value);
-      drawPick();
+      if (i.checked) { if (kind === 'dm') chosen.clear(); chosen.set(i.value, people.rows.find((p) => p.user_id === i.value)); } else chosen.delete(i.value);
+      drawCompose();
     });
-    $('mxChips').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { chosen.delete(b.dataset.rm); drawPick(); } });
+    $('mxChips').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { chosen.delete(b.dataset.rm); drawCompose(); } });
     $('mxCancel').onclick = () => $('mxNew').close();
     $('mxForm').onsubmit = async (e) => {
       e.preventDefault();
-      const to = Array.from(chosen.keys()), subject = $('mxSub').value.trim(), body = $('mxText').value.trim();
-      if (!to.length) { $('mxErr').textContent = 'Choose who it goes to.'; return; }
-      if (!subject) { $('mxErr').textContent = 'Write a subject.'; return; }
-      if (!body) { $('mxErr').textContent = 'Write the message.'; return; }
-      MS.busy($('mxSend'), true, 'Sending…');
+      const to = Array.from(chosen.keys()), body = $('mxText').value.trim(), name = $('mxGName').value.trim();
+      if (kind === 'grp' && name.length < 2) { $('mxErr').textContent = 'Give the group a name.'; return; }
+      if (!to.length) { $('mxErr').textContent = kind === 'grp' ? 'Choose at least one person for the group.' : 'Choose who it goes to.'; return; }
+      if (kind === 'dm' && !body) { $('mxErr').textContent = 'Write the message.'; return; }
+      MS.busy($('mxSend'), true, kind === 'grp' ? 'Creating…' : 'Sending…');
       try {
-        const r = await MS.call('MESSAGE_SEND', { to, subject, body });
+        let id;
+        if (kind === 'grp') { const g = await MS.call('MESSAGE_GROUP_CREATE', { group_name: name, members: to, body }); id = g.thread_id; }
+        else { const r = await MS.call('MESSAGE_SEND', { to, body }); id = r.thread_ids[0]; MS.toast('Message sent.'); }
         $('mxNew').close();
-        MS.toast(r.sent > 1 ? 'Sent to ' + r.sent + ' people, each privately.' : 'Message sent.');
-        openThread(r.thread_ids[0]);
+        openThread(id);
       } catch (err) { $('mxErr').textContent = err.message; } finally { MS.busy($('mxSend'), false); }
     };
+  }
+
+  // ---- the members of a group: everyone sees the list; the person who created the group adds and removes people and renames it
+  async function openMembers() {
+    if (!thread || !thread.is_group) return;
+    try { await loadPeople(); } catch (err) { MS.toast(err.message, 'error'); return; }
+    chosen.clear();
+    drawMembers();
+    MS.openDialog('mxMem');
+  }
+  function drawMembers() {
+    const t = thread, owner = t.is_owner;
+    $('mxMemTitle').textContent = t.group_name;
+    $('mxMemList').innerHTML = t.members.map((m) => `<li><span><b>${esc(m.name)}</b>${m.is_owner ? ' <span class="mx-own">Created the group</span>' : ''}<span class="rl"> ${esc(m.role)}</span></span>${owner && !m.is_owner ? `<button type="button" data-kick="${esc(m.user_id)}" data-noicon="1">Remove</button>` : ''}</li>`).join('');
+    $('mxMemOwner').hidden = !owner;
+    $('mxMemNote').hidden = owner;
+    if (owner) { $('mxMemName').value = t.group_name; const skip = {}; t.members.forEach((m) => { skip[m.user_id] = true; }); drawPick('mxMemWho', 'mxMemPick', 'mxMemChips', skip); }
+  }
+  async function refreshAfter(r) { thread = r; threadSig = ''; listSig = ''; drawMembers(); paint(r, true); await loadList(); }
+  function wireMembers() {
+    $('mxMemClose').onclick = () => $('mxMem').close();
+    $('mxMemWho').addEventListener('input', () => { const skip = {}; thread.members.forEach((m) => { skip[m.user_id] = true; }); drawPick('mxMemWho', 'mxMemPick', 'mxMemChips', skip); });
+    $('mxMemPick').addEventListener('change', (e) => {
+      const i = e.target.closest('input[type=checkbox]'); if (!i) return;
+      if (i.checked) chosen.set(i.value, people.rows.find((p) => p.user_id === i.value)); else chosen.delete(i.value);
+      const skip = {}; thread.members.forEach((m) => { skip[m.user_id] = true; }); drawPick('mxMemWho', 'mxMemPick', 'mxMemChips', skip);
+    });
+    $('mxMemChips').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { chosen.delete(b.dataset.rm); const skip = {}; thread.members.forEach((m) => { skip[m.user_id] = true; }); drawPick('mxMemWho', 'mxMemPick', 'mxMemChips', skip); } });
+    $('mxMemAddBtn').onclick = async () => {
+      if (!chosen.size) { $('mxMemErr').textContent = 'Tick the people to add.'; return; }
+      $('mxMemErr').textContent = '';
+      try { const r = await MS.call('MESSAGE_GROUP_ADD', { group_id: thread.group_id, user_ids: Array.from(chosen.keys()) }); chosen.clear(); await refreshAfter(r); } catch (err) { $('mxMemErr').textContent = err.message; }
+    };
+    $('mxMemRename').onclick = async () => {
+      $('mxMemErr').textContent = '';
+      try { const r = await MS.call('MESSAGE_GROUP_RENAME', { group_id: thread.group_id, group_name: $('mxMemName').value }); await refreshAfter(r); } catch (err) { $('mxMemErr').textContent = err.message; }
+    };
+    $('mxMemList').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-kick]'); if (!b) return;
+      const m = thread.members.find((x) => x.user_id === b.dataset.kick);
+      if (!(await MS.confirm('Remove ' + m.name + '?', 'They lose access to the group and its messages.', { danger: true, confirmText: 'Remove' }))) return;
+      try { const r = await MS.call('MESSAGE_GROUP_REMOVE', { group_id: thread.group_id, user_id: m.user_id }); await refreshAfter(r); } catch (err) { $('mxMemErr').textContent = err.message; }
+    });
   }
 
   async function loadRequests() {
@@ -226,9 +295,11 @@
   MS.boot({ page: 'messages', any: ['MESSAGE_USE'] }).then(() => {
     if (MS.can('ROLE_REQUEST')) { $('roleReq').hidden = false; $('roleReq').onclick = requestRole; if (MS.param('role')) requestRole(); }
     wireCompose();
+    wireMembers();
     sc.tabs('tabs', state, loadRequests);
     document.querySelectorAll('#mxSwitch button').forEach((b) => { b.onclick = () => (b.dataset.href ? (location.href = b.dataset.href) : setMode(b.dataset.mode)); });
-    $('newMsg').onclick = () => compose('', '');
+    $('newMsg').onclick = () => compose('', 'dm');
+    $('newGrp').onclick = () => compose('', 'grp');
     $('newReq').onclick = newRequest;
     let t = 0;
     $('mxSearch').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { state.search = $('mxSearch').value.trim(); listSig = ''; loadList(); }, 250); });
@@ -238,6 +309,6 @@
     window.addEventListener('focus', markRead);
     if (MS.param('tab') && /^req-/.test(MS.param('tab'))) { state.tab = MS.param('tab'); sc.setTab('tabs', state.tab, state); setMode('req'); } else setMode('msg');
     const want = MS.param('thread') || MS.param('with');
-    if (MS.param('with')) compose(MS.param('with'), ''); else if (want) openThread(want); else openThread('');
+    if (MS.param('with')) compose(MS.param('with'), 'dm'); else if (want) openThread(want); else openThread('');
   });
 })();
