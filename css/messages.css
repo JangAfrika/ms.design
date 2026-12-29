@@ -49,3 +49,17 @@ body.dark .mx-rows li.current { background: rgba(91, 140, 255, .18); }
   .mx-reply { flex-direction: column; align-items: stretch; }
   .mx-reply textarea { width: 100%; }
 }
+
+.mx-kind { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+.mx-kind button { border: 0; border-radius: 0; background: var(--panel); }
+.mx-kind button.on { background: var(--navy); color: #fff; }
+.mx-grp { display: inline-flex; color: var(--accent); }
+.mx-grp .ic { width: 14px; height: 14px; }
+.mx-sys { align-self: center; max-width: 90%; text-align: center; font-size: 11.5px; color: var(--muted); padding: 2px 8px; }
+.mx-members { list-style: none; margin: 0 0 8px; padding: 0; max-height: 200px; overflow-y: auto; border: 1px solid var(--line); border-radius: 5px; }
+.mx-members li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-bottom: 1px solid var(--line); }
+.mx-members li:last-child { border-bottom: 0; }
+.mx-members .rl { color: var(--muted); font-size: 11.5px; }
+.mx-own { font-size: 11px; color: #fff; background: var(--accent); border-radius: 10px; padding: 1px 7px; }
+.mx-inline { display: flex; gap: 6px; margin-top: 3px; }
+.mx-inline input { margin: 0; flex: 1; }
